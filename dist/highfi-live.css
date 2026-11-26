@@ -1,0 +1,517 @@
+/* Live cockpit presentation. Task state, decisions, clocks and controls stay in the existing runtime. */
+body.highfi-live {
+  --hf-edge: 18px;
+  --hf-map-width: 290px;
+  --hf-map-height: 218px;
+  --hf-pad-size: 202px;
+  --hf-control-width: 306px;
+  --hf-header-height: 50px;
+  --hf-visible-bottom: calc(100dvh - var(--app-viewport-top, 0px) - var(--app-viewport-height, 100dvh));
+  --hf-floor: max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+body.highfi-live .topbar {
+  top: var(--app-viewport-top, 0px);
+  left: var(--app-viewport-left, 0px);
+  right: auto;
+  width: var(--app-viewport-width, 100vw);
+  height: var(--hf-header-height);
+  gap: 15px;
+  padding: 0 18px;
+  background: rgba(14, 25, 27, .91);
+  border-bottom: 1px solid #c6d8cb38;
+  z-index: 70;
+}
+body.highfi-live .topbar .brand { order: 0; font-size: 20px; white-space: nowrap; }
+body.highfi-live .topbar .brand em { font-size: 9px; }
+body.highfi-live .topbar .top-mode {
+  order: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 14px;
+  color: #eff5ef;
+  background: #345b49d9;
+  white-space: nowrap;
+  font-size: 14px;
+}
+body.highfi-live #toggleMission { order: 2; padding: 0 12px; font-size: 12px; background: transparent; }
+body.highfi-live #toggleFreeDestination { order: 3; padding: 0 10px; font-size: 12px; }
+body.highfi-live #satDisplayControls { order: 4; background: #142522bd; flex: none; }
+body.highfi-live #satDisplayControls > summary { min-height: 32px; padding: 4px 8px; font-size: 12px; }
+body.highfi-live .topbar .signals { order: 5; margin-left: auto; font-size: 11px; }
+body.highfi-live .topbar .battery { order: 6; color: #f1f5f0; font-size: 21px; white-space: nowrap; }
+body.highfi-live .topbar > a { order: 7; font-size: 25px; }
+body.highfi-live .destination { top: calc(var(--app-viewport-top, 0px) + var(--hf-header-height)); z-index: 80; }
+body.highfi-live .camera-strip {
+  top: calc(var(--app-viewport-top, 0px) + 57px);
+  left: auto;
+  right: calc(100vw - var(--app-viewport-left, 0px) - var(--app-viewport-width, 100vw) + 18px);
+  width: max-content;
+  max-width: 42%;
+  gap: 5px;
+  z-index: 15;
+}
+body.highfi-live .camera-strip > span:not(#viewStatus) { display: none; }
+
+/* One shared-width warning. The deadline remains anchored while its digits change. */
+body.highfi-live #highfiPrompt,
+body.highfi-live #highfiEvidence {
+  position: fixed;
+  left: calc(var(--app-viewport-left, 0px) + var(--hf-edge));
+  width: min(410px, calc(var(--app-viewport-width, 100vw) - 36px));
+  padding: 9px 12px;
+  background: rgba(20, 34, 33, .78);
+  color: #f4f5f1;
+  border: 1px solid #edf2ec22;
+  border-left: 3px solid #c9d9ca;
+  border-radius: 4px;
+  box-shadow: 0 2px 9px #00150e22;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  z-index: 30;
+}
+body.highfi-live #highfiPrompt {
+  top: calc(var(--app-viewport-top, 0px) + var(--hf-header-height) + 12px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "title clock" "action clock" "basis basis" "projection projection";
+  gap: 3px 10px;
+}
+body.highfi-live #highfiPrompt[data-kind="warning"],
+body.highfi-live #highfiPrompt.hf-warning,
+body.highfi-live #highfiPrompt:has(#hfDecisionClock:not([hidden]):not(:empty)) {
+  border-left-color: #ef7777;
+  background: rgba(149, 47, 48, .68);
+}
+body.highfi-live #highfiPrompt .hf-alert-title {
+  grid-area: title;
+  margin: 0;
+  color: #f7f5f1;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 21px;
+  min-width: 0;
+}
+body.highfi-live #hfActionText {
+  grid-area: action;
+  margin: 0;
+  color: #e7ece6;
+  font-size: 13px;
+  line-height: 19px;
+  min-width: 0;
+}
+body.highfi-live #hfDecisionClock {
+  grid-area: clock;
+  align-self: center;
+  margin: 0;
+  width: 112px;
+  min-width: 112px;
+  padding: 4px 7px;
+  border: 1px solid #ffaaaa4d;
+  border-radius: 4px;
+  background: #9c40401a;
+  color: #fff4ee;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+body.highfi-live #hfBasis,
+body.highfi-live #hfProjection {
+  margin: 2px 0 0;
+  padding: 3px 0 0;
+  border-top: 1px solid #eff5ee1a;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 19px;
+  color: #e9eee8;
+}
+body.highfi-live #hfBasis { grid-area: basis; }
+body.highfi-live #hfProjection { grid-area: projection; }
+body.highfi-live #highfiPrompt:has(#hfTaskFlow:not([hidden]):not(:empty)) { grid-template-areas: "title clock" "action clock" "flow flow" "basis basis" "projection projection"; }
+body.highfi-live #hfTaskFlow { grid-area: flow; min-width: 0; margin: 3px 0 0; }
+body.highfi-live #hfTaskFlow:empty { display: none; }
+body.highfi-live #hfTaskFlow .sat-task-flow { display: flex; align-items: start; gap: 4px; width: 100%; }
+body.highfi-live #hfTaskFlow .sat-task-flow > * { flex: 1; min-width: 0; font-size: 12px; }
+body.highfi-live #hfDecisionRule { grid-column: 1 / -1; margin: 0; color: #eee6e0; font-size: 12px; line-height: 17px; }
+body.highfi-live #hfDecisionRule:empty { display: none; }
+body.highfi-live #highfiEvidence { top: calc(var(--app-viewport-top, 0px) + var(--hf-header-height) + 92px); }
+body.highfi-live #hfActionText:empty,
+body.highfi-live #hfDecisionClock:empty,
+body.highfi-live #hfBasis:empty,
+body.highfi-live #hfProjection:empty { display: none; }
+body.highfi-live[data-sat-display="l1"] #hfBasis,
+body.highfi-live[data-sat-display="l1"] #hfProjection,
+body.highfi-live[data-sat-display="l12"] #hfProjection { display: none !important; }
+
+/* Retain the legacy information DOM for data/logging and for both editors. */
+body.highfi-live:not(.sat-editing):not(.free-map-workspace) .copilot {
+  position: fixed !important;
+  left: -10000px !important;
+  top: 0 !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: 354px !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+body.highfi-live #cockpitRail {
+  position: static !important;
+  inset: auto !important;
+  width: auto !important;
+  height: auto !important;
+  display: contents !important;
+  pointer-events: none;
+}
+
+/* Existing decision elements are relocated intact, preserving all listeners. */
+body.highfi-live #highfiActions {
+  position: fixed;
+  left: calc(var(--app-viewport-left, 0px) + var(--hf-map-width) + var(--hf-edge) * 2);
+  right: calc(100vw - var(--app-viewport-left, 0px) - var(--app-viewport-width, 100vw) + var(--hf-control-width) + var(--hf-edge) * 2);
+  bottom: calc(var(--hf-visible-bottom) + var(--hf-floor) + 112px);
+  z-index: 28;
+  pointer-events: auto;
+}
+body.highfi-live #highfiActions #decisionPanel { position: static; margin: 0; padding: 0; border: 0; background: none; }
+body.highfi-live #highfiActions .decision-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+body.highfi-live #highfiActions .decision-buttons > button {
+  min-width: 0;
+  min-height: 42px;
+  flex: 1 1 0;
+  padding: 8px 5px;
+  font-size: 14px;
+  line-height: 20px;
+  background: #172c2acf;
+  border-color: #dce8dc4a;
+  color: #f2f5ef;
+  white-space: normal;
+}
+body.highfi-live #highfiActions .decision-buttons > button.primary { background: #395d49e8; color: #f2f5ec; border-color: #b1c7b18a; }
+body.highfi-live #highfiActions #photoCheckin { flex-basis: 100%; }
+body.highfi-live #highfiActions #photoCameraControls {
+  position: fixed;
+  left: auto;
+  right: calc(100vw - var(--app-viewport-left, 0px) - var(--app-viewport-width, 100vw) + var(--hf-control-width) + var(--hf-edge) * 2);
+  bottom: calc(var(--hf-visible-bottom) + var(--hf-floor) + 166px);
+  width: 340px;
+  max-width: calc(var(--app-viewport-width, 100vw) - 36px);
+  padding: 8px;
+  background: #142923d9;
+  border-color: #d2e3cc55;
+}
+body.highfi-live #highfiActions #photoCameraControls p { display: none; }
+
+/* The map and manual actions keep their fixed lower-left anchor. */
+body.highfi-live:not(.map-expanded):not(.sat-editing):not(.free-map-workspace) .minimap {
+  left: calc(var(--app-viewport-left, 0px) + var(--hf-edge));
+  right: auto;
+  top: auto;
+  bottom: calc(var(--hf-visible-bottom) + var(--hf-floor) + var(--hf-steering-height, 98px) + 8px);
+  width: var(--hf-map-width);
+  height: var(--hf-map-height);
+  border: 1px solid #d3e2d0a6;
+  border-radius: 4px;
+}
+body.highfi-live .map-heading { background: #122722e8; }
+body.highfi-live .map-steering {
+  left: calc(var(--app-viewport-left, 0px) + var(--hf-edge));
+  right: auto;
+  bottom: calc(var(--hf-visible-bottom) + var(--hf-floor));
+  width: var(--hf-map-width);
+  min-height: 54px;
+  padding: 6px;
+  border-radius: 4px;
+  border-color: #e7eee13b;
+  background: #142925bb;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+body.highfi-live .map-steering > span { display: none; }
+body.highfi-live .map-steering .direction-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); min-height: 40px; gap: 4px; }
+body.highfi-live .map-steering .direction-actions button { min-height: 40px; font-size: 12px; padding: 5px 2px; }
+body.highfi-live .map-steering #hfTakeManual{order:0}
+body.highfi-live .map-steering #hfEditRoute{order:1}
+body.highfi-live .map-steering #resumeAI{order:2}
+body.highfi-live .map-steering [data-direction="turnLeft"]{order:3}
+body.highfi-live .map-steering #manualStop{order:4}
+body.highfi-live .map-steering [data-direction="turnRight"]{order:5}
+
+/* An independent bottom anchor prevents information height from moving the dial. */
+body.highfi-live .direction-console,
+body.highfi-live.tablet-cockpit #cockpitRail > .direction-console,
+body.highfi-live.tablet-cockpit.very-short-cockpit #cockpitRail > .direction-console {
+  position: fixed !important;
+  top: auto !important;
+  left: auto !important;
+  right: calc(100vw - var(--app-viewport-left, 0px) - var(--app-viewport-width, 100vw) + var(--hf-edge)) !important;
+  bottom: calc(var(--hf-visible-bottom) + var(--hf-floor)) !important;
+  width: var(--hf-control-width) !important;
+  height: calc(var(--hf-pad-size) + 30px) !important;
+  max-height: none !important;
+  display: grid !important;
+  grid-template-columns: 80px minmax(0, 1fr) !important;
+  grid-template-rows: 20px minmax(0, 1fr) !important;
+  gap: 2px 7px !important;
+  padding: 7px !important;
+  border: 1px solid #d6e9d54d;
+  border-radius: 5px;
+  background: rgba(20, 41, 35, .64);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  z-index: 26;
+  pointer-events: auto;
+}
+body.highfi-live .direction-console .altitude-controls,
+body.highfi-live.tablet-cockpit #cockpitRail .altitude-controls {
+  grid-column: 1 !important;
+  grid-row: 1 / 3 !important;
+  position: static !important;
+  width: auto !important;
+  margin: 0 !important;
+  padding: 0 5px 0 0 !important;
+  border: 0 !important;
+  border-right: 1px solid #e0eee222 !important;
+  border-radius: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 18px !important;
+  grid-template-rows: 20px minmax(0, 1fr) 17px !important;
+  gap: 3px !important;
+  background: transparent;
+}
+body.highfi-live .direction-console .altitude-controls > span:first-child { grid-column: 1 / 3; grid-row: 1; font-size: 12px; }
+body.highfi-live .direction-console .altitude-controls > div,
+body.highfi-live.tablet-cockpit #cockpitRail .altitude-controls > div {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: stretch !important;
+  gap: 4px !important;
+}
+body.highfi-live .direction-console .altitude-controls button,
+body.highfi-live.tablet-cockpit #cockpitRail .altitude-controls button { width: 100%; min-height: 43px; padding: 6px 2px; font-size: 14px; touch-action: none; }
+body.highfi-live .direction-console .altitude-controls output { font-size: 14px; text-align: center; line-height: 22px; white-space: nowrap; }
+body.highfi-live .direction-console .altitude-controls label,
+body.highfi-live.tablet-cockpit #cockpitRail .altitude-controls label { grid-column: 2 !important; grid-row: 2 !important; display: flex !important; align-items: center; justify-content: center; margin: 0 !important; font-size: 0 !important; }
+body.highfi-live .direction-console .altitude-controls input,
+body.highfi-live.tablet-cockpit #cockpitRail .altitude-controls input { writing-mode: vertical-lr; direction: rtl; flex: none; width: 18px; min-width: 18px; height: calc(var(--hf-pad-size) - 22px); margin: 0; padding: 0; accent-color: #c9dfbd; }
+body.highfi-live .direction-console .altitude-controls small { display: none; }
+body.highfi-live .direction-console #verticalStatus,
+body.highfi-live.tablet-cockpit #cockpitRail #verticalStatus { grid-column: 1 / 3 !important; grid-row: 3 !important; font-size: 10px; line-height: 16px; text-align: left; white-space: nowrap; }
+body.highfi-live .direction-console .direction-head,
+body.highfi-live.tablet-cockpit #cockpitRail .direction-head { grid-column: 2 !important; grid-row: 1 !important; font-size: 11px; gap: 4px; padding: 0; align-items: center; }
+body.highfi-live .direction-head strong { display: none; }
+body.highfi-live .direction-head span { font-size: 11px; }
+body.highfi-live .direction-console .direction-instruments,
+body.highfi-live.tablet-cockpit #cockpitRail .direction-instruments { grid-column: 2 !important; grid-row: 2 !important; height: auto !important; min-height: 0 !important; justify-content: center !important; align-items: center !important; }
+body.highfi-live .direction-console .mini-instrument,
+body.highfi-live .direction-console .direction-help { display: none !important; }
+body.highfi-live .direction-console .direction-pad,
+body.highfi-live.tablet-cockpit #cockpitRail .direction-pad,
+body.highfi-live.tablet-cockpit.very-short-cockpit #cockpitRail .direction-pad {
+  width: var(--hf-pad-size) !important;
+  height: var(--hf-pad-size) !important;
+  flex: 0 0 var(--hf-pad-size) !important;
+  background: radial-gradient(circle, #52634e 0 25%, #213b2fd9 26% 55%, #0c211ac9 56%);
+  border-color: #d0dfcf7a;
+}
+body.highfi-live .direction-console .direction-arrows button,
+body.highfi-live.tablet-cockpit #cockpitRail .direction-arrows button { width: 46px !important; height: 46px !important; font-size: 19px !important; }
+body.highfi-live .direction-console .dir-forward,
+body.highfi-live.tablet-cockpit #cockpitRail .dir-forward { top: 1px !important; left: calc(50% - 23px) !important; }
+body.highfi-live .direction-console .dir-back,
+body.highfi-live.tablet-cockpit #cockpitRail .dir-back { bottom: 1px !important; left: calc(50% - 23px) !important; }
+body.highfi-live .direction-console .dir-left,
+body.highfi-live.tablet-cockpit #cockpitRail .dir-left { top: calc(50% - 23px) !important; left: 1px !important; }
+body.highfi-live .direction-console .dir-right,
+body.highfi-live.tablet-cockpit #cockpitRail .dir-right { top: calc(50% - 23px) !important; right: 1px !important; }
+body.highfi-live .direction-console .joystick-knob { width: 35px; height: 35px; font-size: 21px; background: #ced8bd; box-shadow: none; }
+body.highfi-live .compass-ring span { font-size: 11px; }
+
+body.highfi-live footer {
+  left: calc(var(--app-viewport-left, 0px) + var(--hf-map-width) + var(--hf-edge) * 2);
+  right: calc(100vw - var(--app-viewport-left, 0px) - var(--app-viewport-width, 100vw) + var(--hf-control-width) + var(--hf-edge) * 2);
+  bottom: calc(var(--hf-visible-bottom) + var(--hf-floor));
+  padding: 0;
+  z-index: 24;
+}
+body.highfi-live .telemetry { justify-content: space-between; gap: 10px; }
+body.highfi-live .telemetry small { font-size: 11px; line-height: 17px; white-space: nowrap; }
+body.highfi-live .telemetry strong { font-size: 25px; line-height: 31px; margin-top: 0; white-space: nowrap; }
+body.highfi-live .telemetry em { font-size: 11px; margin-left: 3px; }
+body.highfi-live .flight-controls { gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+body.highfi-live .flight-controls button,
+body.highfi-live .flight-controls select { min-height: 36px; padding: 6px 8px; font-size: 12px; }
+body.highfi-live .flight-controls .sim-rate { display: flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 11px; }
+body.highfi-live .flight-controls .sim-rate select { width: 58px; margin: 0; }
+body.highfi-live #progress { font-size: 11px; flex-basis: auto; }
+body.highfi-live .disclosure { display: none; }
+body.highfi-live #toast { bottom: calc(var(--hf-visible-bottom) + var(--hf-floor) + 52px); font-size: 12px; }
+
+/* Keep the actual camera pitch and capture handlers in the right-edge column. */
+body.highfi-live .camera-tools {
+  position: fixed;
+  right: calc(100vw - var(--app-viewport-left, 0px) - var(--app-viewport-width, 100vw) + 22px);
+  top: calc(var(--app-viewport-top, 0px) + 94px);
+  display: grid;
+  grid-template-columns: 66px;
+  justify-items: center;
+  gap: 8px;
+  width: 66px;
+  z-index: 20;
+}
+body.highfi-live .camera-tools label { font-size: 11px; gap: 5px; margin: 0; }
+body.highfi-live .camera-tools input { display: block; width: 8px; height: 100px; margin: 0; padding: 0; accent-color: #e8eee6; }
+body.highfi-live .camera-tools output { font-size: 11px; }
+body.highfi-live .camera-tools button { width: 44px; height: 44px; min-height: 44px; padding: 0; font-size: 22px; background: #1326244a; border-color: #eef2ea8a; }
+body.highfi-live .camera-tools #capture { width: 66px; height: 66px; min-height: 66px; border: 2px solid #f5f7f1; background: #14272244; font-size: 33px; }
+body.highfi-live .reticle { width: 80px; height: 60px; border-color: #c7ddae7a; color: #c7ddae; }
+
+/* No target-distance text or unconfirmed AI branch in N4's L1 view. */
+body.highfi-live.n4-active[data-sat-display="l1"]:not(.sat-editing) #suggestedRoute,
+body.highfi-live.n4-active[data-sat-display="l1"] #trafficReadout,
+body.highfi-live.n4-active[data-sat-display="l1"] .traffic-target-label,
+body.highfi-live.n4-active[data-sat-display="l1"] .traffic-target-edge-copy { display: none !important; }
+body.highfi-live.n4-active[data-sat-display="l1"] .traffic-target-edge { width: 40px; height: 40px; justify-content: center; padding: 3px; }
+body.highfi-live .traffic-target-ring { border-width: 2px; box-shadow: 0 0 0 1px #13201f80; }
+body.highfi-live .event-highlight { animation: none !important; }
+
+/* The live adapter groups the title, icon and deadline in one header row. */
+body.highfi-live #highfiPrompt { display: block; }
+body.highfi-live #highfiPrompt .hf-alert-head {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  grid-template-areas: "icon title clock";
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+body.highfi-live #highfiPrompt .hf-warning-icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  color: #fff5f1;
+  background: #d95d5d;
+  font-size: 13px;
+  font-weight: 700;
+}
+body.highfi-live #highfiPrompt[data-tone="warning"] { border-left-color: #ef7777; background: rgba(149, 47, 48, .68); }
+body.highfi-live #highfiPrompt[data-tone="normal"] .hf-alert-head { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title clock"; }
+body.highfi-live #highfiPrompt[data-tone="normal"] .hf-warning-icon { display: none; }
+body.highfi-live #hfActionText { display: inline; }
+body.highfi-live #hfDefaultRule { display: inline; margin: 0; color: #f0e5df; font-size: 12px; line-height: 19px; }
+body.highfi-live #hfDefaultRule::before { content: " · "; }
+body.highfi-live #hfDefaultRule:empty { display: none; }
+body.highfi-live #hfBasis, body.highfi-live #hfProjection { display: block; margin-top: 5px; }
+body.highfi-live #hfTaskFlow { display: flex; justify-content: space-between; gap: 5px; margin-top: 5px; }
+body.highfi-live #hfTaskFlow > span { flex: 1; min-width: 0; color: #bfcfc3; font-size: 12px; line-height: 18px; }
+body.highfi-live #hfTaskFlow > span[data-state="current"] { color: #f3d58e; }
+body.highfi-live #hfTaskFlow > span[data-state="done"] { color: #bad6b1; }
+body.highfi-live .topbar .top-mode { display: none !important; }
+body.highfi-live #hfGpsStatus {
+  order: 1;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  color: #eff5ef;
+  background: #345b49d9;
+  white-space: nowrap;
+  font-size: 14px;
+}
+body.highfi-live .hf-hidden-candidate,
+body.highfi-live .hf-hide-distance { display: none !important; }
+body.highfi-live:is(.n4-active, [data-hf-node="N4"])[data-sat-display="l1"] .traffic-label { display: none !important; }
+
+/* Routine sensor numbers stay quiet; measured warnings remain available. */
+body.highfi-live .proximity-hud .proximity-unit,
+body.highfi-live .proximity-hud .proximity-boundary,
+body.highfi-live .proximity-hud [data-tone="normal"],
+body.highfi-live .proximity-hud [data-tone="unknown"],
+body.highfi-live .surface-distance[data-tone="normal"],
+body.highfi-live .surface-distance[data-tone="unknown"] { display: none !important; }
+body.highfi-live .proximity-hud:has(.proximity-reading[data-tone="warning"], .proximity-reading[data-tone="danger"], .closest-reading[data-tone="warning"], .closest-reading[data-tone="danger"]) .proximity-unit { display: block !important; }
+body.highfi-live:is(.n4-active, [data-hf-node="N4"])[data-sat-display="l1"] .proximity-target { display: none !important; }
+
+body.highfi-live.mission-picker-open #highfiPrompt,
+body.highfi-live.mission-picker-open #highfiEvidence { visibility: hidden; pointer-events: none; }
+body.highfi-live:is(.sat-editing, .free-map-workspace) :is(#highfiPrompt, #highfiEvidence, #highfiActions) { display: none !important; }
+body.highfi-live:is(.sat-editing, .free-map-workspace) .direction-console { visibility: hidden; pointer-events: none; }
+body.highfi-live.sat-editing #n4EditNotice,
+body.highfi-live.sat-editing #n2EditNotice { display: none !important; }
+body.highfi-live #hfEditorClock { flex: none; margin: 0 0 7px; padding: 7px 9px; border-left: 3px solid #f18b86; border-radius: 3px; background: #943d3d61; color: #fff1ed; font-size: 19px; line-height: 25px; font-variant-numeric: tabular-nums; }
+body.highfi-live #hfEditorSummary { flex: none; margin: 0 0 8px; color: #e7eee7; font-size: 13px; line-height: 19px; white-space: pre-line; }
+body.highfi-live #hfCameraMode,
+body.highfi-live #hfCameraSettings { width: 44px; height: 36px; min-height: 36px; border: 0; border-radius: 4px; background: #15282744; font-size: 20px; }
+body.highfi-live #hfCameraSettings { width: 66px; height: 32px; min-height: 32px; font-size: 11px; line-height: 16px; }
+body.highfi-live #hfCameraTimer { color: #f2f4ee; font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #0007; }
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  body.highfi-live { --hf-map-width: 260px; --hf-map-height: 204px; --hf-control-width: 286px; --hf-pad-size: 182px; --hf-edge: 12px; }
+  body.highfi-live .topbar { gap: 10px; padding: 0 12px; }
+  body.highfi-live .topbar .signals { display: none; }
+  body.highfi-live .topbar .battery { margin-left: auto; }
+  body.highfi-live .telemetry strong { font-size: 22px; }
+  body.highfi-live .flight-controls button { padding: 6px; }
+}
+@media (max-height: 650px) and (min-width: 761px) {
+  body.highfi-live { --hf-map-height: 180px; --hf-pad-size: 180px; --hf-control-width: 284px; --hf-floor: 10px; }
+  body.highfi-live .camera-tools { top: calc(var(--app-viewport-top, 0px) + 87px); gap: 8px; }
+  body.highfi-live .camera-tools input { height: 94px; }
+  body.highfi-live .camera-tools #capture { width: 58px; height: 58px; min-height: 58px; }
+  body.highfi-live .telemetry strong { font-size: 21px; line-height: 27px; }
+  body.highfi-live #highfiActions { bottom: calc(var(--hf-visible-bottom) + var(--hf-floor) + 104px); }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  body.highfi-live { --hf-edge: 10px; --hf-map-width: calc(50vw - 18px); --hf-map-height: 190px; --hf-control-width: calc(50vw - 18px); --hf-pad-size: clamp(128px, 24vw, 180px); --hf-header-height: 48px; }
+  body.highfi-live .topbar { height: 48px; gap: 6px; padding: 0 8px; }
+  body.highfi-live .topbar .brand { font-size: 16px; }
+  body.highfi-live .topbar .brand em, body.highfi-live .topbar .top-mode, body.highfi-live .topbar .signals { display: none; }
+  body.highfi-live #hfGpsStatus { display: none; }
+  body.highfi-live .topbar .battery { margin-left: auto; font-size: 18px; }
+  body.highfi-live #toggleMission { padding: 0 5px; font-size: 11px; }
+  body.highfi-live #satDisplayControls { position: relative; inset: auto; transform: none; }
+  body.highfi-live #satDisplayControls > summary { font-size: 11px; padding: 4px; }
+  body.highfi-live #highfiPrompt { left: 10px; width: calc(100vw - 20px); padding: 8px 9px; }
+  body.highfi-live #highfiPrompt .hf-alert-title { font-size: 14px; }
+  body.highfi-live #hfDecisionClock { font-size: 18px; }
+  body.highfi-live:not(.map-expanded):not(.sat-editing):not(.free-map-workspace) .minimap { bottom: calc(var(--hf-visible-bottom) + 176px); }
+  body.highfi-live .map-steering { bottom: calc(var(--hf-visible-bottom) + 116px); }
+  body.highfi-live .map-steering .direction-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; }
+  body.highfi-live .map-steering .direction-actions button { min-height: 24px; font-size: 10px; padding: 3px 1px; }
+  body.highfi-live .direction-console { bottom: calc(var(--hf-visible-bottom) + 116px) !important; grid-template-columns: 1fr !important; grid-template-rows: 16px minmax(0, 1fr) !important; height: calc(var(--hf-pad-size) + 80px) !important; }
+  body.highfi-live .direction-console .altitude-controls { grid-column: 1 !important; grid-row: 1 !important; display: flex !important; align-items: center; gap: 4px !important; border: 0 !important; padding: 0 !important; }
+  body.highfi-live .direction-console .altitude-controls > span:first-child, body.highfi-live .direction-console .altitude-controls label, body.highfi-live .direction-console #verticalStatus { display: none !important; }
+  body.highfi-live .direction-console .altitude-controls > div { flex-direction: row !important; align-items: center !important; width: 100%; gap: 3px !important; }
+  body.highfi-live .direction-console .altitude-controls button { min-height: 30px; font-size: 10px; padding: 3px 1px; }
+  body.highfi-live .direction-console .altitude-controls output { font-size: 11px; line-height: 18px; }
+  body.highfi-live .direction-console .direction-head { grid-column: 1 !important; grid-row: 2 !important; align-self: start; }
+  body.highfi-live .direction-console .direction-instruments { grid-column: 1 !important; grid-row: 2 !important; padding-top: 25px; }
+  body.highfi-live .direction-console .direction-arrows button { width: 36px !important; height: 36px !important; }
+  body.highfi-live .direction-console .dir-forward, body.highfi-live .direction-console .dir-back { left: calc(50% - 18px) !important; }
+  body.highfi-live .direction-console .dir-left, body.highfi-live .direction-console .dir-right { top: calc(50% - 18px) !important; }
+  body.highfi-live footer { left: 10px; right: 10px; bottom: calc(var(--hf-visible-bottom) + 10px); }
+  body.highfi-live .telemetry { gap: 5px; }
+  body.highfi-live .telemetry small { font-size: 9px; }
+  body.highfi-live .telemetry strong { font-size: 19px; line-height: 25px; }
+  body.highfi-live .flight-controls { margin-top: 6px; gap: 5px; }
+  body.highfi-live .flight-controls button, body.highfi-live .flight-controls select { min-height: 32px; font-size: 11px; padding: 4px; }
+  body.highfi-live #highfiActions { left: 10px; right: 10px; bottom: calc(var(--hf-visible-bottom) + 382px); }
+  body.highfi-live #highfiActions .decision-buttons > button { min-height: 40px; font-size: 12px; }
+  body.highfi-live .camera-tools { top: calc(var(--app-viewport-top, 0px) + 230px); right: 12px; grid-template-columns: 44px; width: 44px; }
+  body.highfi-live .camera-tools input { height: 78px; }
+  body.highfi-live .camera-tools #capture { width: 44px; height: 44px; min-height: 44px; font-size: 25px; }
+  body.highfi-live .camera-tools label { font-size: 10px; }
+}
