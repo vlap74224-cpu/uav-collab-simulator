@@ -108,13 +108,15 @@
    if(s.freePlanning||s.freeViaDragging||s.freeDestinationDragging)state='planning';
    if(m.id==='N4'&&model.warning&&(s.n4Planning||!live.selected))state='checking';
    if(m.id==='N4'&&live.selected?.conflict)state='blocked';
-   if(m.id==='N4'&&!model.warning&&g?.status==='done')state=g.collision||p.zone?.intersects||g.min<threshold?'blocked':'ready';
+   if(m.id==='N4'&&(!model.warning||['executing','complete'].includes(model.phase))&&!c&&g?.status==='done')state=g.collision||p.zone?.intersects||g.min<threshold||live.selected?.conflict?'blocked':'ready';
    if(m.id==='N2'&&s.noFlyPlanning)state='planning';
    out.check={state,minimum:finite(min)?min:null,threshold:finite(threshold)?threshold:null,scope:free&&finite(c?.checkedLegCount)?'已检'+c.checkedLegCount+'段':m.id==='N1'||!e.A&&!c?'当前航段':'所示航线',label:['planning','checking'].includes(state)?'正在检查路线':state==='ready'?'通行检查通过':state==='blocked'?'路线需修改':'检查数据待更新',reason:''};
    const evidenceText=rows(ctx,'reason').map(x=>text(x[1])).join('；');
    if(state==='ready')out.check.reason=/直连.*(建筑|楼体)/.test(evidenceText)?'绕开建筑':/禁区|禁飞/.test(evidenceText)&&model.warning?'避开禁飞区':m.id==='N4'&&model.warning?'避让移动飞行物':free?'按途经点顺序连接':m.id==='N1'?'按既定巡检顺序':'';
    if(state==='blocked')out.check.reason=rows(ctx,'reason').map(x=>text(x[1])).find(x=>/相交|不足|低于|失败|未通过/.test(x))||'请修改航线';
-   if(m.id==='N4'&&model.warning&&finite(live.original?.distance))out.check.reason='原线预计 '+fmt(live.original.distance)+'m '+(live.original.distance<(m.n4Options?.threshold??40)?'<':'≥')+' '+(m.n4Options?.threshold??40)+'m';
+   if(m.id==='N4'&&model.warning&&['choice','editing','planning','blocked'].includes(model.phase)&&finite(live.original?.distance))out.check.reason='原线预计 '+fmt(live.original.distance)+'m '+(live.original.distance<(m.n4Options?.threshold??40)?'<':'≥')+' '+(m.n4Options?.threshold??40)+'m';
+   if(m.id==='N4'&&model.phase==='executing'&&finite(live.selected?.distance))out.check.reason='执行路线预计间隔 '+fmt(live.selected.distance)+'m '+(live.selected.distance<(m.n4Options?.threshold??40)?'<':'≥')+' '+(m.n4Options?.threshold??40)+'m';
+   if(m.id==='N4'&&model.phase==='complete')out.check.reason='本次避让已完成';
    if(m.id==='N5'&&s.resourceDetected&&finite(e.original?.endBattery??m.resourceEnergy?.original)&&finite(ctx.resourceReserve))out.check.reason='原计划余电 '+fmt(e.original?.endBattery??m.resourceEnergy.original,2)+'% '+((e.original?.endBattery??m.resourceEnergy.original)<ctx.resourceReserve?'<':'≥')+' '+ctx.resourceReserve+'%';
    if(m.id==='N1'&&!reason){out.check.interpret=false;out.check.reason='';out.check.label='建筑间隔';}
   }
@@ -128,9 +130,10 @@
     }
    }else if(m.id==='N1'){f=ctx.photoForecast;target=f?.displayName||f?.name||target;condition='拍照20秒/点 · 未计转弯减速';if(finite(f?.taskSeconds))secondary='全程约'+duration(f.taskSeconds);}
    else if(m.id==='N4'){
-    const hasEvent=!!(s.n4Detected||s.conflictAlert),valid=!s.n4Planning&&live.check?.valid&&!live.check.pending&&live.selected&&!live.selected.conflict;
+    const hasEvent=!!(s.n4Detected||s.conflictAlert),executing=model.phase==='executing',complete=!!s.n4AvoidanceComplete,valid=!s.n4Planning&&(executing||complete||live.check?.valid&&!live.check.pending&&live.selected&&!live.selected.conflict);
     f=hasEvent&&!valid?null:live.forecast;
-    if(hasEvent&&valid&&finite(live.selected.seconds)&&finite(live.selected.distance)){f={...f,seconds:live.selected.seconds};target='最近接近';secondary='预计间隔 '+fmt(live.selected.distance)+'m'+(finite(live.forecast?.seconds)?' · 终点约'+duration(live.forecast.seconds):'');}
+    if(complete)secondary='本次避让已完成';
+    else if(hasEvent&&valid&&finite(live.selected?.seconds)&&finite(live.selected?.distance)){f={...f,seconds:live.selected.seconds};target='最近接近';secondary='预计间隔 '+fmt(live.selected.distance)+'m'+(finite(live.forecast?.seconds)?' · 终点约'+duration(live.forecast.seconds):'');}
     condition=s.conflictAlert?'目标变速/转向后需重算':'未计风况变化';
    }else if(m.id==='N2'){f=s.noFlyPlanning?null:live.suggested||e.remaining;condition='按当前速度 · 未计风况变化';if((s.noFlyVisible||s.noFlyDetected)&&finite(f?.seconds)&&finite(live.original?.seconds)){const delta=f.seconds-live.original.seconds;secondary='较原计划'+(delta>=0?'约增加':'约减少')+duration(Math.abs(delta));}}
    else if(m.id==='N5'){f=s.resourcePlanning?null:s.landing&&ctx.landingForecast?{seconds:ctx.landingForecast.seconds,endBattery:finite(ctx.landingForecast.cost)?s.battery-ctx.landingForecast.cost:null}:e.remaining;target='E着陆';condition='含下降耗电 · 未计风况变化';if(model.phase==='choice'&&finite(e.original?.endBattery)&&finite(e.A?.endBattery))secondary='着陆余电 '+fmt(e.original.endBattery,2)+'% → '+fmt(e.A.endBattery,2)+'%';}
