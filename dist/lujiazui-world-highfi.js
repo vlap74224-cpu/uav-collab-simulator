@@ -102,6 +102,10 @@ try{
  }
  addEventListener('resize',()=>nextTrafficMeasure=0);window.visualViewport?.addEventListener('resize',()=>nextTrafficMeasure=0);window.visualViewport?.addEventListener('scroll',()=>nextTrafficMeasure=0);
  const noFlyVolume=new T.Group(),noFlyWall=new T.Mesh(new T.CylinderGeometry(1,1,150,64,1,true),new T.MeshBasicMaterial({color:'#ff3d35',transparent:true,opacity:.16,side:T.DoubleSide,depthWrite:false}));noFlyVolume.add(noFlyWall);for(const y of [-75,75]){const ring=new T.Mesh(new T.TorusGeometry(1,.025,8,64),new T.MeshBasicMaterial({color:'#ff665d',transparent:true,opacity:.85,depthWrite:false}));ring.rotation.x=Math.PI/2;ring.position.y=y;noFlyVolume.add(ring)}scene.add(noFlyVolume);noFlyVolume.visible=false;
+ // The same red volume includes a light footprint and hatch, matching the map
+ // boundary without introducing another warning colour or a collision body.
+ const noFlyFootprint=new T.Mesh(new T.CircleGeometry(1,64),new T.MeshBasicMaterial({color:0xff554d,transparent:true,opacity:.08,side:T.DoubleSide,depthWrite:false}));noFlyFootprint.rotation.x=-Math.PI/2;noFlyFootprint.position.y=-74.85;noFlyVolume.add(noFlyFootprint);
+ const hatchPoints=[];for(let offset=-.75;offset<=.75;offset+=.25){const span=Math.sqrt(1-offset*offset),q=Math.SQRT1_2;hatchPoints.push(new T.Vector3((offset-span)*q,-74.8,(-offset-span)*q),new T.Vector3((offset+span)*q,-74.8,(-offset+span)*q));}noFlyVolume.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(hatchPoints),new T.LineBasicMaterial({color:0xff7770,transparent:true,opacity:.27,depthWrite:false})));
  window.worldCollision=(a,b)=>{
   const pa=vector(a),pb=vector(b),segment=new T.Line3(pa,pb),box=new T.Box3().setFromPoints([pa,pb]).expandByScalar(radius);let best=null;
   for(const c of colliders){if(!box.intersectsBox(c.box))continue;c.bvh.shapecast({intersectsBounds:bounds=>bounds.intersectsBox(box),intersectsTriangle:tri=>{
@@ -112,7 +116,17 @@ try{
   }});}return best;
  };
  function nearest(p,category=null){const candidates=category?colliders.filter(c=>c.label===category):colliders;let seed=null,seedDistance=Infinity,best=null,bestDistance=Infinity;for(const c of candidates){const d=c.box.distanceToPoint(p);if(d<seedDistance){seed=c;seedDistance=d}}if(seed){const h=seed.bvh.closestPointToPoint(p,{},0,Infinity);if(h){best={...h,label:seed.label};bestDistance=h.distance}}for(const c of candidates){if(c===seed||c.box.distanceToPoint(p)>=bestDistance)continue;const h=c.bvh.closestPointToPoint(p,{},0,bestDistance);if(h&&h.distance<bestDistance){best={...h,label:c.label};bestDistance=h.distance}}return best;}
- window.worldBuildingClearance=p=>{const hit=nearest(vector(p),'建筑');return hit?{distance:Math.max(0,hit.distance-radius),label:hit.label}:{distance:Infinity,label:null}};
+ window.worldBuildingClearance=p=>{
+  const origin=vector(p),hit=nearest(origin,'建筑');if(!hit)return {distance:Infinity,label:null};
+  const result={distance:Math.max(0,hit.distance-radius),label:hit.label};
+  if(hit.point&&Number.isFinite(hit.distance)){
+   // The reported gap has always excluded the 1.5 m body radius. Measure from
+   // that same body surface, stopping at the obstacle when already in contact.
+   const surface=origin.clone(),delta=hit.point.clone().sub(origin),length=delta.length();if(length>0)surface.addScaledVector(delta,Math.min(radius,length)/length);
+   const taskPoint=v=>({x:v.x+450,y:v.z+330,altitude:v.y});result.measurement={from:taskPoint(surface),to:taskPoint(hit.point)};
+  }
+  return result;
+ };
  window.worldPointClearance=p=>{const hit=nearest(vector(p));return hit?{distance:Math.max(0,hit.distance-radius),label:hit.label}:{distance:Infinity,label:null}};
  window.worldClearance=(a,b,step=5)=>{const pa=vector(a),pb=vector(b),sample=new T.Vector3(),distance=pa.distanceTo(pb),count=Math.max(1,Math.ceil(distance/Math.max(1,step)));let best={distance:Infinity,label:null,t:0};for(let i=0;i<=count;i++){const t=i/count,h=nearest(sample.lerpVectors(pa,pb,t));if(h&&h.distance-radius<best.distance)best={distance:Math.max(0,h.distance-radius),label:h.label,t}}return best};
  function rayDistance(p,d){const ray=new T.Ray(p,d);let best=null;for(const c of colliders){if(!ray.intersectsBox(c.box))continue;const h=c.bvh.raycastFirst(ray,T.DoubleSide);if(h&&h.distance<=200+radius&&(!best||h.distance<best.distance))best={...h,label:c.label};}return best;}
@@ -136,22 +150,98 @@ try{
  function endViewDrag(e){if(viewDrag?.id!==e.pointerId)return;setCamera({...cameraPose(),final:true,source:'drag'},true);viewDrag=null;renderer.domElement.classList.remove('camera-dragging')}
  renderer.domElement.addEventListener('pointerup',endViewDrag);renderer.domElement.addEventListener('pointercancel',endViewDrag);renderer.domElement.addEventListener('lostpointercapture',endViewDrag);
 
- const highfiRouteGroup=new T.Group();scene.add(highfiRouteGroup);let highfiRouteKey='';
- function highfiRoute(){
-  const overlay=window.HighfiLive?.routeOverlay?.();if(!overlay?.visible||!overlay.route?.length){highfiRouteGroup.visible=false;return;}highfiRouteGroup.visible=true;
-  const route=overlay.progress&&window.Traffic?window.Traffic.remainingRoute(overlay.route,overlay.progress):overlay.route;
-  const key=JSON.stringify([route,overlay.altitude,overlay.pending]);if(key===highfiRouteKey)return;highfiRouteKey=key;
-  for(const object of [...highfiRouteGroup.children]){highfiRouteGroup.remove(object);object.geometry?.dispose();object.material?.dispose();}
-  const points=route.map(p=>vector({x:p[0],y:p[1],altitude:overlay.altitude})),geometry=new T.BufferGeometry().setFromPoints(points),material=overlay.pending?new T.LineDashedMaterial({color:0xe6f2ee,dashSize:6,gapSize:4,transparent:true,opacity:.85,depthWrite:false}):new T.LineBasicMaterial({color:0xe6f2ee,transparent:true,opacity:.6,depthWrite:false});
-  const line=new T.Line(geometry,material);if(overlay.pending)line.computeLineDistances();highfiRouteGroup.add(line);
+ // All task marks use actual world points. Screen coordinates are only produced
+ // after the live camera matrix is current, never copied from a design mockup.
+ const highfiRouteGroup=new T.Group();scene.add(highfiRouteGroup);
+ const spatialStyle=document.createElement('style');spatialStyle.id='hf-world-mark-styles';spatialStyle.textContent=`
+ .hf-world-layer{position:fixed;inset:0;pointer-events:none;z-index:17;color:#edf2ef;font:12px/17px "Microsoft YaHei",sans-serif}
+ .hf-world-layer[hidden],.hf-world-tag[hidden]{display:none!important}
+ .hf-world-tag{position:absolute;width:max-content;max-width:178px;transform:translate(-50%,-12px);text-align:center;text-shadow:0 1px 3px #122723;pointer-events:none}
+ .hf-world-symbol{display:grid;place-items:center;width:24px;height:24px;margin:auto;border:1px solid #edf2efdc;border-radius:50%;background:#14242635;font-size:12px;line-height:22px}
+ .hf-world-name{display:block;width:max-content;max-width:178px;margin:4px auto 0;padding:2px 5px;border-radius:3px;background:#1424268a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;line-height:17px}
+ .hf-world-waypoint .hf-world-name{display:none}.hf-world-waypoint .hf-world-symbol{width:21px;height:21px;line-height:19px;font-size:11px;background:#18362c66}
+ .hf-world-zone .hf-world-symbol{display:none}.hf-world-zone{transform:translate(-50%,-50%)}.hf-world-zone .hf-world-name{border-left:2px solid #ef7777;background:#582b2b90}
+ .hf-world-landing .hf-world-symbol{width:30px;height:30px;line-height:28px;background:#14242620}
+ .hf-world-clearance{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+ .hf-world-clearance[hidden]{display:none!important}.hf-world-clearance path{fill:none;stroke:#edf2efc9;stroke-width:1.2;stroke-linecap:butt}
+ .hf-world-clearance .hf-clearance-margin{stroke:#edf2ef;stroke-width:2.2}.hf-world-clearance text{fill:#edf2ef;font:12px "Microsoft YaHei",sans-serif;text-anchor:middle;paint-order:stroke;stroke:#1427278c;stroke-width:3px;stroke-linejoin:round}
+ `;document.head.append(spatialStyle);
+ const spatialLayer=document.createElement('div');spatialLayer.className='hf-world-layer';spatialLayer.hidden=true;spatialLayer.setAttribute('aria-label','任务点与航段空间标注');document.body.append(spatialLayer);
+ const svgNode=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag),clearanceRuler=svgNode('svg'),clearanceLine=svgNode('path'),clearanceTicks=svgNode('path'),clearanceMargin=svgNode('path'),clearanceText=svgNode('text'),setSvgHidden=(node,value)=>node.toggleAttribute('hidden',value);clearanceRuler.classList.add('hf-world-clearance');setSvgHidden(clearanceRuler,true);clearanceRuler.setAttribute('role','img');clearanceMargin.classList.add('hf-clearance-margin');clearanceRuler.append(clearanceLine,clearanceTicks,clearanceMargin,clearanceText);spatialLayer.append(clearanceRuler);
+ const spatialMarks=new Map(),lineObjects=new Map();let highfiSpace=null,nextHighfiMeasure=0,highfiViewport=null,highfiCanvasRect=null,highfiBlockers=[],forecastSize={width:228,height:52},landingKey='',landingAltitude=null,forecastLineClear=true;
+ const landingRing=new T.Mesh(new T.RingGeometry(4.5,5,48),new T.MeshBasicMaterial({color:0xedf2ef,transparent:true,opacity:.8,side:T.DoubleSide,depthWrite:false}));landingRing.rotation.x=-Math.PI/2;landingRing.visible=false;scene.add(landingRing);
+ const spatialBlockerSelectors='#highfiPrompt,#highfiActions,#highfiEvidence,#hfRouteStrip,#hfTaskFlow,.minimap,.map-steering,.direction-console,footer,.topbar,.camera-strip,.camera-tools,#destinationPanel,#editor,#freeMapWorkspacePanel';
+ const finitePoint=p=>Array.isArray(p)&&p.length>=2&&Number.isFinite(p[0])&&Number.isFinite(p[1]);
+ const spatialAllowed=()=>!document.body.classList.contains('sat-editing')&&!document.body.classList.contains('free-map-workspace');
+ const spatialMode=()=>document.body.dataset.satDisplay||highfiSpace?.mode||'l123';
+ const intersectsRect=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+ const insideViewport=r=>highfiViewport&&r.left>=highfiViewport.left+8&&r.top>=highfiViewport.top+8&&r.right<=highfiViewport.right-8&&r.bottom<=highfiViewport.bottom-8;
+ const clearOfUi=r=>insideViewport(r)&&!highfiBlockers.some(b=>intersectsRect(r,b));
+ function projectWorldPoint(point,altitude=0){
+  if(!finitePoint(point)||!Number.isFinite(altitude))return null;
+  const projected=vector({x:point[0],y:point[1],altitude}).project(camera),r=highfiCanvasRect||renderer.domElement.getBoundingClientRect();
+  if(!Number.isFinite(projected.x)||!Number.isFinite(projected.y)||projected.z<=-1||projected.z>=1||Math.abs(projected.x)>1||Math.abs(projected.y)>1)return null;
+  return {x:r.left+(projected.x+1)*r.width/2,y:r.top+(1-projected.y)*r.height/2};
  }
+ function spatialMark(key,kind,label,symbol=''){
+  let mark=spatialMarks.get(key);if(!mark){const node=document.createElement('div'),circle=document.createElement('span'),name=document.createElement('span');node.className='hf-world-tag';circle.className='hf-world-symbol';name.className='hf-world-name';node.append(circle,name);node.hidden=true;spatialLayer.append(node);mark={node,circle,name};spatialMarks.set(key,mark);}
+  mark.node.className='hf-world-tag hf-world-'+kind;if(mark.name.textContent!==label)mark.name.textContent=label;if(mark.circle.textContent!==symbol)mark.circle.textContent=symbol;mark.node.setAttribute('aria-label',label||symbol);return mark;
+ }
+ function setSpatialLine(key,segments,altitude,kind){
+  let holder=lineObjects.get(key);if(!holder){const dashed=kind==='candidate',material=dashed?new T.LineDashedMaterial({color:0xedf2ef,dashSize:6,gapSize:4,transparent:true,opacity:.88,depthWrite:false}):new T.LineBasicMaterial({color:kind==='affected'?0xef7777:0xe6f2ee,transparent:true,opacity:kind==='affected'?.9:.62,depthWrite:false});const object=kind==='affected'?new T.LineSegments(new T.BufferGeometry(),material):new T.Line(new T.BufferGeometry(),material);object.visible=false;highfiRouteGroup.add(object);holder={object,key:''};lineObjects.set(key,holder);}
+  const valid=segments?.length&&Number.isFinite(altitude);holder.object.visible=!!valid;if(!valid)return;const signature=JSON.stringify([segments,altitude]);if(signature===holder.key)return;holder.key=signature;const points=(kind==='affected'?segments.flat():segments).map(p=>vector({x:p[0],y:p[1],altitude}));const old=holder.object.geometry;holder.object.geometry=new T.BufferGeometry().setFromPoints(points);old.dispose();if(kind==='candidate')holder.object.computeLineDistances();
+ }
+ function highfiRoute(){
+  const overlay=highfiSpace;if(!spatialAllowed()||!overlay?.visible){highfiRouteGroup.visible=false;return;}highfiRouteGroup.visible=true;
+  const mode=spatialMode(),route=(overlay.executingRoute||[]).filter(finitePoint),candidate=mode!=='l1'&&(overlay.candidateRoute||[]).filter(finitePoint),affected=mode!=='l1'?(overlay.affectedSegments||[overlay.affectedRoute]).filter(s=>Array.isArray(s)&&s.length===2&&s.every(finitePoint)):[];
+  setSpatialLine('executing',route.length>1?route:null,overlay.altitude,'executing');setSpatialLine('candidate',candidate?.length>1?candidate:null,overlay.altitude,'candidate');setSpatialLine('affected',affected.length?affected:null,overlay.altitude,'affected');
+ }
+ function resetForecastAnchor(){const forecast=document.getElementById('highfiForecast');if(forecast){forecast.dataset.anchored='false';forecast.style.removeProperty('--hf-target-x');forecast.style.removeProperty('--hf-target-y');}}
+ function updateClearanceRuler(overlay){
+  const c=overlay?.clearance,valid=p=>p&&[p.x,p.y,p.altitude].every(Number.isFinite);setSvgHidden(clearanceRuler,true);
+  if(overlay?.node!=='N1'||!valid(c?.from)||!valid(c?.to)||!Number.isFinite(c.minimum)||!Number.isFinite(c.threshold)||c.minimum<=0||c.threshold<0)return;
+  const a=projectWorldPoint([c.from.x,c.from.y],c.from.altitude),b=projectWorldPoint([c.to.x,c.to.y],c.to.altitude);if(!a||!b)return;
+  const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);if(length<14)return;let nx=-dy/length,ny=dx/length;if(ny>0){nx=-nx;ny=-ny;}
+  const interpret=!!c.interpret&&spatialMode()!=='l1',label='净距'+c.minimum.toFixed(1)+'m'+(interpret?(c.minimum>=c.threshold?' ≥ ':' < '):'｜参考')+c.threshold.toFixed(1)+'m',x=(a.x+b.x)/2+nx*17,y=(a.y+b.y)/2+ny*17,labelWidth=Array.from(label).reduce((n,ch)=>n+(ch.charCodeAt(0)>255?12:7),0);
+  const bounds={left:Math.min(a.x-8,b.x-8,x-labelWidth/2),right:Math.max(a.x+8,b.x+8,x+labelWidth/2),top:Math.min(a.y-8,b.y-8,y-14),bottom:Math.max(a.y+8,b.y+8,y+5)};if(!clearOfUi(bounds))return;
+  const tick=(p,size)=>'M'+(p.x-nx*size)+' '+(p.y-ny*size)+'L'+(p.x+nx*size)+' '+(p.y+ny*size);let ticks=tick(a,7)+tick(b,7),margin='';
+  // The reference tick is a world-distance fraction of this measured gap, not
+  // a fixed screen mark. A reference beyond the obstacle has no false anchor.
+  const ratio=c.threshold/c.minimum;if(ratio>=0&&ratio<=1){const ref={x:c.from.x+(c.to.x-c.from.x)*ratio,y:c.from.y+(c.to.y-c.from.y)*ratio,altitude:c.from.altitude+(c.to.altitude-c.from.altitude)*ratio},q=projectWorldPoint([ref.x,ref.y],ref.altitude);if(q){ticks+=tick(q,4);if(interpret)margin='M'+q.x+' '+q.y+'L'+b.x+' '+b.y;}}
+  clearanceLine.setAttribute('d','M'+a.x+' '+a.y+'L'+b.x+' '+b.y);clearanceTicks.setAttribute('d',ticks);clearanceMargin.setAttribute('d',margin);setSvgHidden(clearanceMargin,!margin);clearanceText.setAttribute('x',x);clearanceText.setAttribute('y',y);if(clearanceText.textContent!==label)clearanceText.textContent=label;clearanceRuler.setAttribute('aria-label',label+'，当前已检查航段的实际建筑间隔');setSvgHidden(clearanceRuler,false);
+ }
+ function measureHighfiSpace(now){
+  if(now<nextHighfiMeasure)return;nextHighfiMeasure=now+200;highfiSpace=window.HighfiLive?.sceneOverlay?.()||null;
+  highfiCanvasRect=renderer.domElement.getBoundingClientRect();highfiViewport=copyRect(highfiCanvasRect);clearanceRuler.setAttribute('viewBox','0 0 '+innerWidth+' '+innerHeight);const vv=window.visualViewport;if(vv&&Math.abs(vv.scale-1)<.02){highfiViewport.left=Math.max(highfiViewport.left,vv.offsetLeft);highfiViewport.top=Math.max(highfiViewport.top,vv.offsetTop);highfiViewport.right=Math.min(highfiViewport.right,vv.offsetLeft+vv.width);highfiViewport.bottom=Math.min(highfiViewport.bottom,vv.offsetTop+vv.height);}
+  highfiBlockers=Array.from(document.querySelectorAll(spatialBlockerSelectors)).filter(el=>{const style=getComputedStyle(el);return !el.hidden&&style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity)!==0;}).map(el=>copyRect(el.getBoundingClientRect())).filter(r=>r.right>r.left&&r.bottom>r.top);
+  const target=highfiSpace?.target,isLanding=target?.kind==='landing'&&finitePoint(target.point),key=isLanding?JSON.stringify(target.point):'';
+  if(key!==landingKey){landingKey=key;landingAltitude=null;if(isLanding){const queryAltitude=Math.max(Number.isFinite(target.altitude)?target.altitude:0,Number.isFinite(state.altitude)?state.altitude:60)+80,surface=window.worldLandingSurface?.({x:target.point[0],y:target.point[1],altitude:queryAltitude});if(surface&&Number.isFinite(surface.altitude))landingAltitude=surface.altitude;}}
+  const active=new Set();if(target&&finitePoint(target.point)){const mark=spatialMark('target',isLanding?'landing':'target',String(target.label||''),isLanding?'E':'');mark.point=target.point;mark.altitude=isLanding?landingAltitude:target.altitude??highfiSpace.altitude;active.add('target');}
+  if(highfiSpace?.zone){const zone=highfiSpace.zone,mark=spatialMark('zone','zone','临时禁飞区');mark.point=[zone.x,zone.y];mark.altitude=Number.isFinite(highfiSpace.altitude)?highfiSpace.altitude:60;active.add('zone');}
+  if(highfiSpace?.mode!=='l1')for(const [i,point]of (highfiSpace?.waypoints||[]).entries()){if(!finitePoint(point.point))continue;const key='waypoint-'+i,mark=spatialMark(key,'waypoint',String(point.label||''),String(point.label||i+1).replace(/[^0-9A-Za-z]/g,'').slice(0,3)||String(i+1));mark.point=point.point;mark.altitude=point.altitude??highfiSpace.altitude;active.add(key);}
+  for(const [key,mark]of spatialMarks){mark.active=active.has(key);if(!mark.active)mark.node.hidden=true;}
+  const forecast=document.getElementById('highfiForecast');if(forecast&&!forecast.hidden){const r=forecast.getBoundingClientRect();if(r.width>0)forecastSize={width:r.width,height:r.height||52};}
+  forecastLineClear=true;const anchor=highfiSpace?.forecastAnchor;if(anchor&&finitePoint(anchor.point)&&Number.isFinite(anchor.altitude)){const origin={x:camera.position.x+450,y:camera.position.z+330,z:camera.position.y},hit=window.worldCollision?.(origin,{x:anchor.point[0],y:anchor.point[1],z:anchor.altitude});forecastLineClear=!hit||hit.t>=.985;}
+ }
+ function updateHighfiSpatial(now){
+  measureHighfiSpace(now);const overlay=highfiSpace,visible=spatialAllowed()&&!!overlay?.visible;spatialLayer.hidden=!visible;landingRing.visible=false;if(!visible){setSvgHidden(clearanceRuler,true);resetForecastAnchor();return;}
+  updateClearanceRuler(overlay);
+  const mode=spatialMode();for(const [key,mark]of spatialMarks){if(!mark.active)continue;if(mode==='l1'&&(key.startsWith('waypoint-')||key==='target'&&overlay.node==='N4')){mark.node.hidden=true;continue;}const p=projectWorldPoint(mark.point,mark.altitude),r=p&&{left:p.x-90,top:p.y-14,right:p.x+90,bottom:p.y+(mark.node.classList.contains('hf-world-waypoint')?14:40)};mark.node.hidden=!p||!clearOfUi(r);if(!mark.node.hidden){mark.node.style.left=p.x+'px';mark.node.style.top=p.y+'px';}}
+  if(overlay.target?.kind==='landing'&&landingAltitude!==null){landingRing.visible=true;landingRing.position.copy(vector({x:overlay.target.point[0],y:overlay.target.point[1],altitude:landingAltitude+.12}));}
+  const forecast=document.getElementById('highfiForecast'),anchor=overlay.forecastAnchor,p=anchor&&projectWorldPoint(anchor.point,anchor.altitude),r=p&&{left:p.x-forecastSize.width/2,top:p.y+40,right:p.x+forecastSize.width/2,bottom:p.y+40+forecastSize.height};
+  if(!forecast||forecast.hidden||mode!=='l123'||!p||!forecastLineClear||!clearOfUi(r)){resetForecastAnchor();return;}
+  forecast.dataset.anchored='true';forecast.style.setProperty('--hf-target-x',p.x+'px');forecast.style.setProperty('--hf-target-y',p.y+'px');
+ }
+ const invalidateHighfiMeasure=()=>nextHighfiMeasure=0;addEventListener('resize',invalidateHighfiMeasure);window.visualViewport?.addEventListener('resize',invalidateHighfiMeasure);window.visualViewport?.addEventListener('scroll',invalidateHighfiMeasure);document.addEventListener('click',()=>setTimeout(invalidateHighfiMeasure,0));
+ // Optional read-only bridge for other target labels; it never changes the view.
+ window.flightView.projectPoint=({point,altitude=0}={})=>projectWorldPoint(point,altitude);
 
  function draw(now){requestAnimationFrame(draw);const pos=vector(state),targetHeading=(state.heading+cameraYawOffset)*Math.PI/180,dt=lastFrame?Math.min(.1,(now-lastFrame)/1000):0;lastFrame=now;
   cameraHeading=cameraHeading===null?targetHeading:FlightControls.smoothHeading(cameraHeading,targetHeading,dt*(state.cameraTrackingRate||1),95,5);const heading=cameraHeading,targetPitch=pitch*Math.PI/180;
   cameraPitch=cameraPitch===null?targetPitch:FlightControls.smoothHeading(cameraPitch,targetPitch,dt,60,4);
   if(overview){camera.position.set(680,670,820);camera.lookAt(0,20,0)}else{camera.position.copy(pos);const p=cameraPitch;camera.lookAt(pos.clone().add(new T.Vector3(Math.sin(heading)*Math.cos(p),-Math.sin(p),-Math.cos(heading)*Math.cos(p))))}
-  camera.updateMatrixWorld();highfiRoute();
-  traffic.visible=!!state.traffic;if(state.traffic)traffic.position.copy(vector(state.traffic));const zone=state.noFlyZone;noFlyVolume.visible=!!zone;if(zone){const r=zone.r+zone.margin;noFlyVolume.position.copy(vector({x:zone.x,y:zone.y,z:75}));noFlyVolume.scale.set(r,1,r)}updateTrafficHud(now,pos);
+  camera.updateMatrixWorld();updateHighfiSpatial(now);highfiRoute();
+  traffic.visible=!!state.traffic;if(state.traffic)traffic.position.copy(vector(state.traffic));const zone=highfiSpace?.zone||state.noFlyZone;noFlyVolume.visible=!!zone&&spatialAllowed()&&(!highfiSpace||highfiSpace.visible);if(zone){const r=zone.r+(zone.margin||0);noFlyVolume.position.copy(vector({x:zone.x,y:zone.y,z:75}));noFlyVolume.scale.set(r,1,r)}updateTrafficHud(now,pos);
   if(now-lastProbe>200){lastProbe=now;const horizontal=horizontalLimits(flightSpeed()),vertical=verticalLimits(state.verticalSpeed),conservative={danger:Math.max(horizontal.danger,vertical.danger),warning:Math.max(horizontal.warning,vertical.warning)};panel.querySelector('.proximity-boundary').textContent=`制动 ${horizontal.danger.toFixed(1)} · 预警 ${horizontal.warning.toFixed(1)}`;panel.title=`Mavic 3E/3M 参考边界｜水平速度 ${flightSpeed().toFixed(1)} m/s｜红色 ≤ ${horizontal.danger.toFixed(1)} m｜橙色 ≤ ${horizontal.warning.toFixed(1)} m｜绿色 > ${horizontal.warning.toFixed(1)} m`;closest=nearest(pos);const read=panel.querySelector('.closest-reading');if(closest){const d=Math.max(0,closest.distance-radius);read.textContent=state.landed?`已着陆 · ${closest.label}`:`最近${closest.label} ${d.toFixed(1)} m`;read.dataset.tone=state.landed?'normal':tone(d,conservative)}
    [0,90,180,270,'up','down'].forEach((angle,i)=>{const a=heading+(Number(angle)||0)*Math.PI/180,direction=i<4?new T.Vector3(Math.sin(a),0,-Math.cos(a)):new T.Vector3(0,i===4?1:-1,0),h=rayDistance(pos,direction),d=h?Math.max(0,h.distance-radius):Infinity,limits=i<4?horizontal:vertical;rows[i].querySelector('b').textContent=state.landed&&i===5?'已接地':h?d.toFixed(1):'>200';rows[i].dataset.tone=state.landed&&i===5?'normal':h?tone(d,limits):'normal'});
    const readTraffic=panel.querySelector('.proximity-target');if(state.traffic){const d=Math.max(0,pos.distanceTo(vector(state.traffic))-radius*2),relativeSpeed=flightSpeed()+Math.hypot(state.traffic.vx||0,state.traffic.vy||0),trafficLimits=horizontalLimits(relativeSpeed);readTraffic.textContent='机体净距 '+d.toFixed(1)+' m';readTraffic.dataset.tone=tone(d,trafficLimits);readTraffic.title=`此处为机体表面净距；AI面板为中心间隔。相对闭合速度按 ${relativeSpeed.toFixed(1)} m/s 保守估计`}else{readTraffic.textContent='移动目标：无';readTraffic.dataset.tone='unknown';readTraffic.title=''};

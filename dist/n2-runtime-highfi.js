@@ -87,7 +87,7 @@ function n2RenderNotice(){
 function n2SyncButtons(){
  if(mission?.id!=='N2')return;const event=state.noFlyVisible,pending=n2Pending(),preflight=!event&&state.status==='review',available=n2CanDecide()&&state.status!=='editing';
  $('decisionPanel').hidden=!(preflight||pending);for(const id of ['accept','modify','reject']){$(id).hidden=false;$(id).disabled=event?!available:!preflight;}
- $('accept').textContent=state.noFlyPlanning?'正在计算':event?(state.noFlyDecision?.status==='rejected'?'重新选择B':'接受B'):'接受原路线A';$('modify').textContent=event?'修改方案':'修改';$('reject').textContent=event?'拒绝B':'拒绝';if(state.noFlyDecision?.status==='rejected')$('reject').disabled=true;
+ $('accept').textContent=state.noFlyPlanning?'正在计算':event?(state.noFlyDecision?.status==='rejected'?'重新允许改道':'允许改道'):'接受原路线A';$('modify').textContent=event?'自行规划':'修改';$('reject').textContent=event?'暂不改道':'拒绝';if(state.noFlyDecision?.status==='rejected')$('reject').disabled=true;
 }
 function n2PresentationReady(){
  if(window.HighfiLive&&!window.HighfiLive.readyForDecision())return;

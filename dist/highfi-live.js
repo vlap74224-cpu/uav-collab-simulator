@@ -74,6 +74,73 @@
   }else{out.title=s.status==='review'?'新航线待确认':s.status==='manual'?'手动自由驾驶':s.status==='complete'?'已到达':'自动导航';out.action=actionRows.slice(0,1).join('');out.showCandidate=reason&&s.status==='review'&&!!m.candidateRoute;}
   if(reason)out.basis=brief(ctx,'reason',140);if(future)out.projection=brief(ctx,'projection',170);return out;
  }
+ const duration=n=>!finite(n)?'待更新':Math.ceil(Math.max(0,n))<60?Math.ceil(Math.max(0,n))+'秒':Math.floor(Math.ceil(n)/60)+'分'+Math.ceil(n)%60+'秒';
+ const cleanName=value=>String(value||'').replace(/^[A-E]\s*[·.、]\s*/,'');
+ function detourStops(m){const branch=m.n4Plan?.branch||m.n2Plan?.branch,route=branch||m.candidateRoute||[];return route.slice(1).map((point,i,items)=>({point,label:i===items.length-1?'接回点':String(i+1),name:i===items.length-1?'接回原线':'避让点'+(i+1)}));}
+ function tailRoute(ctx){
+  const s=ctx.state||{},route=ctx.draft?.route||s.route||[];if(ctx.draft||route.length<2)return route;
+  const lengths=route.slice(1).map((p,i)=>Math.hypot(p[0]-route[i][0],p[1]-route[i][1])),total=lengths.reduce((a,b)=>a+b,0),at=total*(s.progress||0);let traversed=0,index=1;
+  while(index<route.length-1&&traversed+lengths[index-1]<at){traversed+=lengths[index-1];index++;}
+  const p=ctx.position;if(p&&finite(p.x)&&finite(p.y))return [[p.x,p.y],...route.slice(index)];
+  const a=route[index-1],b=route[index],f=lengths[index-1]?Math.max(0,Math.min(1,(at-traversed)/lengths[index-1])):0;return [[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],...route.slice(index)];
+ }
+ // Small visual fields read the same route checks and forecasts as the existing panels.
+ // Full prose remains available only on demand, within the selected SAT condition.
+ function compact(ctx={},model=describe(ctx)){
+  const s=ctx.state||{},m=ctx.mission||{},mode=ctx.mode||'l123',reason=mode!=='l1',future=mode==='l123',free=!!s.freeFlight||m.id==='FREE',e=ctx.evidence||{},live=ctx.live||{};
+  const out={title:model.title,action:model.action,flow:[],check:null,forecast:null,confirmVisible:!!m.id&&(s.status==='review'||['choice','planning','blocked'].includes(model.phase)),details:[]};
+  if(!m.id&&!free)return out;
+  const stopFlow=findKind(ctx.sat,'free-route-flow'),photoFlow=findKind(ctx.sat,'photo-flow');
+  if(free){
+   const dest=m.requestedDestination||m.destination||s.freeRouteUpdate?.destination||s.freeMapDestination,name=cleanName(dest?.shortName||dest?.name),points=(s.freeViaPoints||m.viaStops||[]),visited=s.freeVisitedViaIds||[];
+   out.flow=stopFlow?.items?.map(x=>({...x,state:visited.includes(x.id)?'done':x.id==='origin'?'current':'pending'}))||[{id:'origin',label:'当前位置',state:'current'},...points.map((p,i)=>({id:p.id,label:p.shortName||p.name||'途经点'+(i+1),state:visited.includes(p.id)?'done':'pending'})),...(name?[{id:'destination',label:name,state:'pending'}]:[])];
+   out.title=s.status==='complete'?'已到达 · '+name:s.status==='manual'?'手动自由驾驶':s.freePlanning?'正在规划航线':s.status==='review'?'航线待确认':m.id?'自动导航 · '+name:'选择目的地';
+   out.action=s.status==='running'?'航线执行中 · 已过'+visited.length+'/'+points.length+'个途经点':s.status==='manual'?(m.id?'自动导航已暂停':'尚未选择导航目标'):s.status==='complete'?'已悬停':s.freePlanning?'新路线尚未生成':s.freePanelCheck?.phase==='blocked'?'路线检查未通过':m.id?'新路线尚未执行':'地图点选终点与途经点';
+   if(!dest){out.flow=out.flow.filter(x=>x.id!=='destination');out.details=[{key:'action',label:'目标与行动',rows:[{label:'状态',value:out.action}]}];return out;}
+  }else if(photoFlow){out.flow=photoFlow.steps.map(x=>({id:x.id,label:x.name,state:x.state}));const done=photoFlow.steps.filter(x=>x.state==='done').length,next=photoFlow.steps.find(x=>x.state==='current');if(s.status==='running')out.title='自动巡检'+(next?' · '+next.name:'');out.action=s.status==='photo'?'已到达 · 请拍照打卡':s.photoSaving?'照片保存中':s.status==='running'?'航线执行中 · 已打卡'+done+'/'+photoFlow.steps.length:s.status==='complete'?'已打卡'+done+'/'+photoFlow.steps.length:'待确认 · 已打卡'+done+'/'+photoFlow.steps.length;}
+  else if(m.id==='N5'){out.flow=(m.resourceTasks||[]).map(t=>({id:t.id,label:t.id+(s.resourceCancelled?.includes(t.id)?' 已取消':model.phase==='choice'&&t.priority==='可选'?' 建议取消':t.priority==='必需'?' 必经':' 可选'),state:s.resourceCompleted?.includes(t.id)?'done':s.resourceCancelled?.includes(t.id)?'cancelled':'pending'}));out.flow.push({id:'destination',label:'E 降落',state:s.landed?'done':'pending'});}
+  else if(model.showCandidate){const stops=detourStops(m).filter(x=>!m.destination?.point||Math.hypot(x.point[0]-m.destination.point[0],x.point[1]-m.destination.point[1])>.5);out.flow=[{id:'origin',label:'当前位置',state:'current'},...stops.map((p,i)=>({id:'via-'+i,label:p.name,state:'pending'})),{id:'destination',label:cleanName(m.destination?.name),state:'pending'}];}
+  const blockedFree=free&&(s.freePlanning||s.freeViaDragging||s.freeDestinationDragging||s.freeRouteUpdate?.phase==='planning'||s.freeRouteUpdate?.phase==='failed'||!s.freePanelCheck?.ready);
+  if(reason||m.id==='N1'){
+   const c=free?s.freePanelCheck:m.id==='N4'&&(s.n4Detected||s.conflictAlert)?live.check:m.id==='N2'&&(s.noFlyVisible||s.noFlyDetected)?live.draftCheck||s.noFlyPostCheck||m.n2ExecutionCheck||m.n2Plan?.check:null,p=m.id==='N1'?e.leg:e.A||e.leg,g=p?.geometry;
+   const min=free?c?.minimum:finite(c?.min)?c.min:g?.status==='done'?g.min:null,threshold=free?c?.threshold:c?ctx.buildingThreshold??p?.threshold??e.threshold:p?.threshold??e.threshold??ctx.buildingThreshold;
+   let state=free?c?.phase||'idle':c?c.pending?'checking':c.valid?'ready':'blocked':g?.status==='pending'?'checking':p?.feasible===true?'ready':g?.status==='done'?'blocked':'unavailable';
+   if(s.freePlanning||s.freeViaDragging||s.freeDestinationDragging)state='planning';
+   if(m.id==='N4'&&model.warning&&(s.n4Planning||!live.selected))state='checking';
+   if(m.id==='N4'&&live.selected?.conflict)state='blocked';
+   if(m.id==='N4'&&!model.warning&&g?.status==='done')state=g.collision||p.zone?.intersects||g.min<threshold?'blocked':'ready';
+   if(m.id==='N2'&&s.noFlyPlanning)state='planning';
+   out.check={state,minimum:finite(min)?min:null,threshold:finite(threshold)?threshold:null,scope:free&&finite(c?.checkedLegCount)?'已检'+c.checkedLegCount+'段':m.id==='N1'||!e.A&&!c?'当前航段':'所示航线',label:['planning','checking'].includes(state)?'正在检查路线':state==='ready'?'通行检查通过':state==='blocked'?'路线需修改':'检查数据待更新',reason:''};
+   const evidenceText=rows(ctx,'reason').map(x=>text(x[1])).join('；');
+   if(state==='ready')out.check.reason=/直连.*(建筑|楼体)/.test(evidenceText)?'绕开建筑':/禁区|禁飞/.test(evidenceText)&&model.warning?'避开禁飞区':m.id==='N4'&&model.warning?'避让移动飞行物':free?'按途经点顺序连接':m.id==='N1'?'按既定巡检顺序':'';
+   if(state==='blocked')out.check.reason=rows(ctx,'reason').map(x=>text(x[1])).find(x=>/相交|不足|低于|失败|未通过/.test(x))||'请修改航线';
+   if(m.id==='N4'&&model.warning&&finite(live.original?.distance))out.check.reason='原线预计 '+fmt(live.original.distance)+'m '+(live.original.distance<(m.n4Options?.threshold??40)?'<':'≥')+' '+(m.n4Options?.threshold??40)+'m';
+   if(m.id==='N5'&&s.resourceDetected&&finite(e.original?.endBattery??m.resourceEnergy?.original)&&finite(ctx.resourceReserve))out.check.reason='原计划余电 '+fmt(e.original?.endBattery??m.resourceEnergy.original,2)+'% '+((e.original?.endBattery??m.resourceEnergy.original)<ctx.resourceReserve?'<':'≥')+' '+ctx.resourceReserve+'%';
+   if(m.id==='N1'&&!reason){out.check.interpret=false;out.check.reason='';out.check.label='建筑间隔';}
+  }
+  if(future){
+   let f=null,target=cleanName(m.destination?.name),condition='未计风况变化',secondary='';
+   if(free){
+    condition='途经不停留 · 未计风况/转弯';
+    if(!blockedFree&&m.id==='FREE'&&!['manual','collision','complete'].includes(s.status)){
+     const route=tailRoute(ctx),meters=route.slice(1).reduce((sum,p,i)=>sum+Math.hypot(p[0]-route[i][0],p[1]-route[i][1]),0),speed=ctx.draft?.speed??s.speed,vertical=Math.abs((s.targetAltitude??s.altitude)-s.altitude)>.01||Math.abs(s.verticalSpeed||0)>.01;
+     if(finite(speed)&&speed>0&&finite(s.battery)&&!vertical)f={seconds:meters/speed,endBattery:Math.max(0,s.battery-meters*.0016-meters/speed*.001)};
+    }
+   }else if(m.id==='N1'){f=ctx.photoForecast;target=f?.displayName||f?.name||target;condition='拍照20秒/点 · 未计转弯减速';if(finite(f?.taskSeconds))secondary='全程约'+duration(f.taskSeconds);}
+   else if(m.id==='N4'){
+    const hasEvent=!!(s.n4Detected||s.conflictAlert),valid=!s.n4Planning&&live.check?.valid&&!live.check.pending&&live.selected&&!live.selected.conflict;
+    f=hasEvent&&!valid?null:live.forecast;
+    if(hasEvent&&valid&&finite(live.selected.seconds)&&finite(live.selected.distance)){f={...f,seconds:live.selected.seconds};target='最近接近';secondary='预计间隔 '+fmt(live.selected.distance)+'m'+(finite(live.forecast?.seconds)?' · 终点约'+duration(live.forecast.seconds):'');}
+    condition=s.conflictAlert?'目标变速/转向后需重算':'未计风况变化';
+   }else if(m.id==='N2'){f=s.noFlyPlanning?null:live.suggested||e.remaining;condition='按当前速度 · 未计风况变化';if((s.noFlyVisible||s.noFlyDetected)&&finite(f?.seconds)&&finite(live.original?.seconds)){const delta=f.seconds-live.original.seconds;secondary='较原计划'+(delta>=0?'约增加':'约减少')+duration(Math.abs(delta));}}
+   else if(m.id==='N5'){f=s.resourcePlanning?null:s.landing&&ctx.landingForecast?{seconds:ctx.landingForecast.seconds,endBattery:finite(ctx.landingForecast.cost)?s.battery-ctx.landingForecast.cost:null}:e.remaining;target='E着陆';condition='含下降耗电 · 未计风况变化';if(model.phase==='choice'&&finite(e.original?.endBattery)&&finite(e.A?.endBattery))secondary='着陆余电 '+fmt(e.original.endBattery,2)+'% → '+fmt(e.A.endBattery,2)+'%';}
+   else f=e.remaining;
+   if(['manual','paused','collision','complete'].includes(s.status)||s.landed)f=null;
+   out.forecast={pending:!f||!finite(f.seconds),eta:f&&finite(f.seconds)?duration(f.seconds):null,seconds:f&&finite(f.seconds)?f.seconds:null,target,landing:m.id==='N5',endBattery:f&&finite(f.endBattery)?f.endBattery:null,taskEndBattery:m.id==='N1'&&finite(f?.taskEndBattery)?f.taskEndBattery:null,condition,secondary,status:terminal(s)?'飞行已结束':s.status==='manual'?'手动飞行，暂无到达预测':s.status==='paused'?'继续飞行后更新预测':blockedFree?'预测待更新':'正在计算预测'};
+  }
+  for(const [key,label]of [['action','目标与行动'],...(reason?[['reason','决策依据']]:[]),...(future?[['projection','预测条件与记录']]:[])])out.details.push({key,label,rows:key==='action'&&['N2','N4'].includes(m.id)?[{label:'行动',value:out.title},{label:'状态',value:out.action},...(model.clock.active?[{label:'决策',value:model.clock.text}]:[])]:rows(ctx,key).map(x=>({label:x[0],value:text(x[1])}))});
+  return out;
+ }
  let runtime=null,current=null,context=null,lastPaint=0,mounted=false;
  function mount(win){
   if(mounted||!win.CockpitRuntime)return;mounted=true;runtime=win.CockpitRuntime;
@@ -81,7 +148,11 @@
   doc.body.classList.add('highfi-live');
   const prompt=make('aside','highfiPrompt');prompt.setAttribute('role','status');prompt.setAttribute('aria-live','polite');
   const head=make('div');head.className='hf-alert-head';const icon=make('span',null,'!');icon.className='hf-warning-icon';icon.setAttribute('aria-hidden','true');const title=make('strong');title.className='hf-alert-title';const deadline=make('output','hfDecisionClock');head.append(icon,title,deadline);
-  prompt.append(head,make('p','hfActionText'),make('p','hfDefaultRule'),make('p','hfBasis'),make('p','hfProjection'),make('div','hfTaskFlow'));doc.body.append(prompt);
+  prompt.append(head,make('p','hfActionText'),make('p','hfDefaultRule'),make('div','hfTaskFlow'));doc.body.append(prompt);
+  const details=make('details','hfInfoDetails');details.append(make('summary',null,'详情'),make('div','hfInfoContent'));prompt.append(details);details.addEventListener('toggle',()=>{refresh(true);runtime.note('explanation_details',{open:details.open,mode:context?.mode,node:context?.mission?.id||'FREE',version:context?.state?.planVersion||0});});
+  const evidence=make('aside','highfiEvidence'),gauge=make('div','hfClearanceGauge');gauge.append(make('span'),make('span'));gauge.children[0].className='hf-gauge-fill';gauge.children[1].className='hf-gauge-limit';evidence.append(make('span','hfCheckState'),gauge,make('span','hfClearanceValue'));doc.querySelector('.map-wrap')?.append(evidence);
+  const forecast=make('aside','highfiForecast');forecast.append(make('strong','hfEtaValue'),make('span','hfEtaTarget'),make('small','hfForecastLimit'));doc.body.append(forecast);doc.querySelector('.topbar .battery')?.append(make('small','hfEndBattery'));
+  const ws=make('section','hfWorkspaceSummary'),wt=make('strong'),st=make('span'),wf=make('div');wt.className='hf-workspace-title';st.className='hf-workspace-state';wf.className='hf-workspace-flow';ws.append(wt,st,wf,make('div','hfWorkspaceCheck'),make('div','hfWorkspaceForecast'));doc.getElementById('freeMapWorkspacePanel')?.append(ws);
   const actions=make('nav','highfiActions');actions.setAttribute('aria-label','任务与决策操作');const original=doc.getElementById('decisionPanel');if(original)actions.append(original);doc.body.append(actions);
   const manual=make('button','hfTakeManual','人工接手'),edit=make('button','hfEditRoute','修改航线');manual.type=edit.type='button';manual.onclick=()=>runtime.takeManual();edit.onclick=()=>{const b=doc.getElementById('modify');if(b&&!b.disabled&&!b.hidden)b.click();else if(runtime.read().state.freeFlight)doc.getElementById('toggleFreeDestination').click();else runtime.openEditor();};
   const steering=doc.querySelector('.map-steering .direction-actions');if(steering)steering.prepend(manual,edit);
@@ -96,22 +167,44 @@
   if(!runtime||typeof document==='undefined')return;const now=performance.now();if(!force&&now-lastPaint<70)return;lastPaint=now;context=runtime.read();current=describe(context);
   const doc=document,s=context.state,m=context.mission,prompt=doc.getElementById('highfiPrompt');if(!prompt)return;
   doc.body.dataset.hfPhase=current.phase;doc.body.dataset.hfNode=current.node||'none';doc.body.dataset.hfCandidate=current.showCandidate?'true':'false';
-  const legacy=doc.querySelector('.copilot');if(legacy){legacy.setAttribute('aria-hidden',String(!s.freeMapWorkspace));legacy.inert=!s.freeMapWorkspace;}
+  const visual=compact(context,current);const legacy=doc.querySelector('.copilot');if(legacy){legacy.setAttribute('aria-hidden','true');legacy.inert=true;}
   const steering=doc.querySelector('.map-steering');if(steering){const height=Math.ceil(steering.getBoundingClientRect().height)+'px';if(doc.body.style.getPropertyValue('--hf-steering-height')!==height)doc.body.style.setProperty('--hf-steering-height',height);}
   prompt.hidden=s.status==='editing'||!!s.freeMapWorkspace;prompt.dataset.phase=current.phase;prompt.dataset.tone=current.warning?'warning':'normal';prompt.dataset.node=current.node||'none';
-  setText(prompt.querySelector('.hf-alert-title'),current.title);setText(doc.getElementById('hfActionText'),current.action);
+  setText(prompt.querySelector('.hf-alert-title'),visual.title);setText(doc.getElementById('hfActionText'),visual.action);
   const deadline=doc.getElementById('hfDecisionClock');deadline.hidden=!current.clock.active;setText(deadline,current.clock.text);deadline.setAttribute('aria-label',current.clock.active?'决策倒计时'+current.clock.seconds+'秒':'无待决策倒计时');
   const rule=doc.getElementById('hfDefaultRule');rule.hidden=!current.clock.active;setText(rule,m?.id==='N4'?'未操作将由AI避让':m?.id==='N2'?'未操作将自动改道':'未操作将由AI接手');
-  for(const [id,value]of [['hfBasis',current.basis],['hfProjection',current.projection]]){const node=doc.getElementById(id);node.hidden=!value;setText(node,value);}
+  paintVisual(doc,visual,context);
   const ec=doc.getElementById('hfEditorClock');if(ec){ec.hidden=s.status!=='editing'||!current.clock.active;setText(ec,current.clock.text+' · 未提交将由AI'+(m?.id==='N4'?'避让':m?.id==='N2'?'改道':'接手'));}
   const es=doc.getElementById('hfEditorSummary');if(es){es.hidden=s.status!=='editing';setText(es,[current.action,current.basis,current.projection].filter(Boolean).join('。'));}
-  const gps=doc.getElementById('hfGpsStatus');setText(gps,s.landed?'已着陆（GPS）':s.status==='collision'?'飞行停止':s.status==='manual'?'手动飞行（GPS）':['running','photo','editing','waiting','inspecting','holding'].includes(s.status)?'飞行中（GPS）':s.status==='paused'?'已暂停（GPS）':'待命（GPS）');
-  const flow=doc.getElementById('hfTaskFlow');const photo=findKind(context.sat,'photo-flow');if(m?.id==='N1'&&photo){const signature=JSON.stringify(photo.steps.map(x=>[x.id,x.name,x.state]));if(flow.dataset.signature!==signature){flow.dataset.signature=signature;flow.replaceChildren(...photo.steps.map(x=>{const n=doc.createElement('span');n.dataset.state=x.state;n.textContent=({done:'✓',current:'●',pending:'○'})[x.state]+' '+x.name;return n;}));}flow.hidden=false;}else flow.hidden=true;
+  const gps=doc.getElementById('hfGpsStatus');setText(gps,s.landed?'已着陆（GPS）':s.status==='collision'?'飞行停止':s.landing?'降落中（GPS）':s.status==='manual'?'手动飞行（GPS）':s.status==='review'&&s.taskStarted?'悬停（GPS）':['running','photo','editing','waiting','inspecting','holding'].includes(s.status)?'飞行中（GPS）':s.status==='paused'?'已暂停（GPS）':'待命（GPS）');
+  const flow=doc.getElementById('hfTaskFlow');paintFlow(doc,flow,visual.flow);flow.hidden=!visual.flow.length;
   syncRoutes(doc,context,current);
-  const a=doc.getElementById('highfiActions');a.hidden=!!prompt.hidden||!!doc.getElementById('decisionPanel')?.hidden;
+  const a=doc.getElementById('highfiActions'),panel=doc.getElementById('decisionPanel'),workspace=doc.getElementById('freeMapWorkspacePanel');
+  if(s.freeMapWorkspace&&workspace&&panel?.parentElement!==workspace)workspace.append(panel);else if(!s.freeMapWorkspace&&panel?.parentElement!==a)a.append(panel);
+  const activeDecision=current.clock.active||['choice','blocked','planning'].includes(current.phase),showActions=visual.confirmVisible||activeDecision||s.status==='photo';
+  if(panel)panel.hidden=!showActions;a.hidden=!!prompt.hidden||!showActions;
   for(const id of ['hfTakeManual','hfEditRoute']){const b=doc.getElementById(id);if(b)b.disabled=terminal(s)||!m&&!s.freeFlight;}
-  if(m?.id==='N4'&&['choice','planning'].includes(current.phase)){const b=doc.getElementById('accept');if(b&&!b.hidden&&!s.n4Planning)setText(b,'AI避让');}
-  if(m?.id==='N2'&&['choice','planning'].includes(current.phase)){for(const [id,label]of [['accept','允许改道'],['modify','修改航线'],['reject','暂不改道']]){const b=doc.getElementById(id);if(b&&!b.hidden&&!s.noFlyPlanning)setText(b,label);}}
+  // Action labels stay owned by the event runtime, avoiding competing refreshes.
+ }
+ function paintFlow(doc,node,items){
+  if(!node)return;const signature=JSON.stringify(items);if(node.dataset.signature===signature)return;node.dataset.signature=signature;node.replaceChildren();
+  items.forEach((item,index)=>{if(index){const arrow=doc.createElement('span');arrow.className='hf-flow-arrow';arrow.textContent='→';arrow.setAttribute('aria-hidden','true');node.append(arrow);}const stop=doc.createElement('span');stop.className='hf-flow-stop';stop.dataset.state=item.state||'pending';stop.dataset.freeViaId=item.id;stop.classList.toggle('hf-flow-updated',!!item.highlight);const dot=doc.createElement('b');dot.textContent=({done:'✓',current:'●',pending:'○',cancelled:'×'})[item.state]||'○';const label=doc.createElement('span');label.textContent=item.label+(item.tag?'〔'+item.tag+'〕':'');stop.append(dot,label);node.append(stop);});
+ }
+ function paintVisual(doc,visual,ctx){
+  const s=ctx.state||{},check=visual.check,f=visual.forecast,ws=doc.getElementById('hfWorkspaceSummary'),workspace=!!s.freeMapWorkspace;
+  if(ws){ws.hidden=!workspace;const form=doc.getElementById('freeDestinationForm');if(workspace&&form.parentElement===ws.parentElement&&form.nextElementSibling!==ws)form.after(ws);setText(ws.querySelector('.hf-workspace-title'),visual.title);setText(ws.querySelector('.hf-workspace-state'),visual.action);paintFlow(doc,ws.querySelector('.hf-workspace-flow'),visual.flow);}
+  const badge=doc.getElementById('highfiEvidence'),wc=doc.getElementById('hfWorkspaceCheck');badge.hidden=!check;if(wc)wc.hidden=!check;
+  if(check){const label=(check.interpret===false?'':check.state==='ready'?'✓ ':check.state==='blocked'?'! ':'◌ ')+(check.reason||check.label),value=finite(check.minimum)&&finite(check.threshold)?'最小间隔 '+fmt(check.minimum)+'m'+(check.interpret===false?'｜参考 ':' ≥ ')+fmt(check.threshold)+'m':check.label;
+   badge.dataset.state=check.state;setText(doc.getElementById('hfCheckState'),check.scope+' · '+label);setText(doc.getElementById('hfClearanceValue'),value.replace(' ≥ ',check.minimum<check.threshold?' < ':' ≥ '));
+   const gauge=doc.getElementById('hfClearanceGauge');gauge.hidden=!finite(check.minimum)||!finite(check.threshold);if(!gauge.hidden){const max=Math.max(check.minimum,check.threshold)*1.2;gauge.style.setProperty('--hf-gauge-value',Math.min(100,check.minimum/max*100)+'%');gauge.style.setProperty('--hf-gauge-threshold',check.threshold/max*100+'%');}
+   setText(wc,check.scope+' · '+label+'\n'+value.replace(' ≥ ',check.minimum<check.threshold?' < ':' ≥ '));
+  }
+  const forecast=doc.getElementById('highfiForecast'),end=doc.getElementById('hfEndBattery'),wf=doc.getElementById('hfWorkspaceForecast');forecast.hidden=!f;if(wf)wf.hidden=!f;end.hidden=!f||f.endBattery===null;
+  if(f){setText(doc.getElementById('hfEtaValue'),f.eta||f.status);setText(doc.getElementById('hfEtaTarget'),f.eta?(f.target==='最近接近'?'后最近接近':f.landing?'完成 '+f.target:'抵达 '+f.target):'');setText(doc.getElementById('hfForecastLimit'),[f.secondary,f.condition].filter(Boolean).join(' · '));setText(end,f.endBattery===null?'':(f.landing?'着陆预计 ':'终点预计 ')+fmt(f.taskEndBattery??f.endBattery)+'%');
+   setText(wf,(f.eta?'约'+f.eta+'至'+f.target+(f.endBattery!==null?' · 余电'+fmt(f.endBattery)+'%':''):f.status)+'\n'+f.condition);
+  }
+  const details=doc.getElementById('hfInfoDetails');details.hidden=!visual.details.some(x=>x.rows.length);if(workspace){if(details.parentElement!==ws)ws.append(details);}else if(details.parentElement!==doc.getElementById('highfiPrompt'))doc.getElementById('highfiPrompt').append(details);
+  const signature=JSON.stringify(visual.details);if(details.dataset.content!==signature){details.dataset.content=signature;const body=doc.getElementById('hfInfoContent');body.replaceChildren(...visual.details.filter(x=>x.rows.length).map(group=>{const section=doc.createElement('section'),h=doc.createElement('strong');h.textContent=group.label;section.append(h);group.rows.forEach(row=>{const p=doc.createElement('p');p.textContent=row.label+'：'+row.value;section.append(p);});return section;}));}
  }
  function findKind(v,kind){if(!v||typeof v!=='object')return null;if(v.kind===kind)return v;for(const q of Array.isArray(v)?v:Object.values(v)){const hit=findKind(q,kind);if(hit)return hit;}return null;}
  function syncRoutes(doc,ctx,model){
@@ -124,8 +217,23 @@
  function readyForDecision(){
   if(!runtime)return false;refresh(true);const p=document.getElementById('highfiPrompt'),accept=document.getElementById('accept');return !!(p&&!p.hidden&&p.getBoundingClientRect().width>0&&current&&['choice','editing'].includes(current.phase)&&accept&&!accept.disabled&&!accept.hidden);
  }
- function snapshot(){return current?{...current,displayMode:context.mode,clock:{...current.clock}}:null;}
+ function snapshot(){return current?{...current,displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
  function routeOverlay(){if(!context||!current)return null;const s=context.state,m=context.mission;if(!m)return null;const pending=['choice','planning','editing'].includes(current.phase);return {route:context.draft?.route||(pending?(current.showCandidate?m.candidateRoute:null):s.route),altitude:context.draft?.altitude??s.altitude,pending:pending&&!context.draft,progress:pending||context.draft?0:s.progress,visible:!terminal(s)};}
+ function sceneOverlay(){
+  if(!context||!current)return null;const s=context.state,m=context.mission;if(!m)return null;const ctx=context,mode=ctx.mode||'l123',altitude=ctx.draft?.altitude??s.altitude,pending=['choice','planning','editing'].includes(current.phase),editing=s.status==='editing'||s.freeMapWorkspace,reason=mode!=='l1';
+  let target=m.destination?.point?{point:m.destination.point,altitude,label:cleanName(m.destination.name),kind:'destination'}:null;
+  if(m.id==='N1'&&ctx.photo)target={point:ctx.photo.target||ctx.photo.point,altitude:ctx.photo.target?ctx.photo.targetAltitude??altitude:altitude,label:ctx.photo.targetName||ctx.photo.shortName||ctx.photo.name,kind:'photo'};
+  if(m.id==='N4'&&mode==='l1')target=null;
+  if(m.id==='N5'&&target)target={...target,kind:'landing',altitude:m.landingTargetAltitude??0,label:'E · 指定降落点'};
+  const zone=m.id==='N2'&&(s.noFlyVisible||s.noFlyDetected)?m.hazard:null,candidateRoute=ctx.draft?.route||current.showCandidate&&m.candidateRoute||null,executingRoute=tailRoute({...ctx,draft:null}),original=ctx.evidence?.original;
+  const originalRoute=original?.route||m.n2Plan?.original||m.interruptedRoute||m.initialRoute||s.route||[],affectedSegments=[];
+  if(reason&&zone)for(let i=1;i<originalRoute.length;i++){const a=originalRoute[i-1],b=originalRoute[i],dx=b[0]-a[0],dy=b[1]-a[1],d=dx*dx+dy*dy,t=d?Math.max(0,Math.min(1,((zone.x-a[0])*dx+(zone.y-a[1])*dy)/d)):0;if(Math.hypot(a[0]+t*dx-zone.x,a[1]+t*dy-zone.y)<zone.r+(zone.margin||0))affectedSegments.push([a,b]);}
+  let forecastAnchor=target&&{point:target.point,altitude:target.altitude};
+  if(m.id==='N1'&&ctx.photoForecast?.point){const next=m.photoCheckpoints?.find(t=>t.id===ctx.photoForecast.target);forecastAnchor={point:next?.target||ctx.photoForecast.point,altitude:next?.target?next.targetAltitude??altitude:altitude};}
+  if(m.id==='N4'&&(s.n4Detected||s.conflictAlert)&&s.traffic){const t=s.traffic,x=finite(t.x)&&finite(t.vx)&&finite(t.time)?t.x+t.vx*t.time:null,y=finite(t.y)&&finite(t.vy)&&finite(t.time)?t.y+t.vy*t.time:null;forecastAnchor=finite(x)&&finite(y)?{point:[x,y],altitude:t.altitude??altitude}:null;}
+  const g=m.id==='N1'?ctx.evidence?.leg?.geometry:null,clearance=g?.status==='done'&&g.measurement?{...g.measurement,minimum:g.min,threshold:ctx.evidence.leg.threshold,interpret:reason}:null;
+  return {node:m.id,mode,phase:current.phase,altitude,target,forecastAnchor,clearance,zone,executingRoute,candidateRoute,waypoints:reason&&candidateRoute?detourStops(m).filter(x=>!m.destination?.point||Math.hypot(x.point[0]-m.destination.point[0],x.point[1]-m.destination.point[1])>.5).map(x=>({...x,altitude})):[],affectedRoute:affectedSegments[0]||[],affectedSegments,pending,visible:!editing&&!terminal(s)};
+ }
  function setupCamera(win,make){
   const doc=win.document,tools=doc.querySelector('.camera-tools'),capture=doc.getElementById('capture');if(!tools||!capture)return;
   const mode=make('button','hfCameraMode','拍照'),timer=make('output','hfCameraTimer','单张'),settings=make('button','hfCameraSettings','镜头设置');mode.type=settings.type='button';tools.prepend(mode);tools.append(timer,settings);
@@ -137,5 +245,5 @@
   setInterval(()=>{if(recorder?.state==='recording'){const t=Math.floor((performance.now()-started)/1000);setText(timer,String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'));}},250);
   doc.body.dataset.hfCamera='photo';
  }
- return {describe,clock,mount,refresh,readyForDecision,snapshot,routeOverlay};
+ return {describe,compact,clock,mount,refresh,readyForDecision,snapshot,routeOverlay,sceneOverlay};
 });

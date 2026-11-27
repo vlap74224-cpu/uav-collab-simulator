@@ -515,3 +515,393 @@ body.highfi-live #hfCameraTimer { color: #f2f4ee; font-size: 11px; line-height: 
   body.highfi-live .camera-tools #capture { width: 44px; height: 44px; min-height: 44px; font-size: 25px; }
   body.highfi-live .camera-tools label { font-size: 10px; }
 }
+
+/* Compact shared cockpit: actions in the banner, checks on the map, forecasts as instruments. */
+body.highfi-live #highfiPrompt {
+  width: min(352px, calc(var(--app-viewport-width, 100vw) - 36px));
+  padding: 9px 11px;
+  background: rgba(18, 32, 30, .72);
+  border: 1px solid #e2ebe21c;
+  border-left: 3px solid #c4d5c5;
+  box-shadow: 0 2px 6px #0717111a;
+}
+body.highfi-live #highfiPrompt .hf-alert-title { font-size: 14px; line-height: 21px; }
+body.highfi-live #hfActionText { font-size: 12px; line-height: 19px; }
+body.highfi-live #hfDefaultRule { font-size: 11px; line-height: 18px; }
+body.highfi-live #hfTaskFlow {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #e1eadd20;
+}
+body.highfi-live #hfTaskFlow > span { position: relative; text-align: center; font-size: 11px; line-height: 17px; }
+body.highfi-live #hfTaskFlow > .hf-flow-stop { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+body.highfi-live #hfTaskFlow > .hf-flow-arrow { flex: 0 0 auto; font-size: 13px; color: #c1cfc6; }
+body.highfi-live :is(#hfTaskFlow, .hf-workspace-flow) .hf-flow-stop[data-state="current"] { color: #f4d9a1; }
+body.highfi-live :is(#hfTaskFlow, .hf-workspace-flow) .hf-flow-stop[data-state="done"] { color: #d0e5cf; }
+body.highfi-live :is(#hfTaskFlow, .hf-workspace-flow) .hf-flow-stop[data-state="pending"] { color: #c3cec6; }
+
+/* Full explanations are available deliberately, rather than filling the camera view. */
+body.highfi-live #hfInfoDetails {
+  position: relative;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+body.highfi-live #hfInfoDetails > summary {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 22px;
+  width: max-content;
+  margin-left: auto;
+  padding: 0 2px;
+  color: #d8e0d9;
+  font-size: 11px;
+  cursor: pointer;
+  list-style: none;
+}
+body.highfi-live #hfInfoDetails > summary::-webkit-details-marker { display: none; }
+body.highfi-live #hfInfoDetails > summary::after { content: "⌄"; font-size: 14px; }
+body.highfi-live #hfInfoDetails[open] > summary::after { content: "⌃"; }
+body.highfi-live #hfInfoDetails[open] {
+  max-height: 280px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #a6b3a85c transparent;
+}
+body.highfi-live #hfInfoDetails[open] > summary { position: sticky; top: 0; background: #172b25f2; }
+body.highfi-live #hfInfoDetails :is(#hfBasis, #hfProjection) {
+  margin: 5px 0 0;
+  padding: 5px 0 0;
+  border-top: 1px solid #dae6d51f;
+  font-size: 12px;
+  line-height: 18px;
+  color: #dfe8df;
+}
+
+/* This badge describes checked route geometry; it is not a point-distance reticle. */
+body.highfi-live .map-wrap #highfiEvidence {
+  position: absolute;
+  inset: auto 7px 33px 7px;
+  width: auto;
+  max-width: none;
+  padding: 5px 7px;
+  background: rgba(16, 31, 28, .83);
+  border: 1px solid #d8e6d437;
+  border-left: 0;
+  border-radius: 3px;
+  box-shadow: none;
+  z-index: 16;
+  pointer-events: none;
+}
+body.highfi-live #hfCheckState {
+  display: block;
+  margin: 0 0 3px;
+  color: #edf2e9;
+  font-size: 11px;
+  line-height: 15px;
+}
+body.highfi-live #hfClearanceGauge {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  margin: 4px 0 5px;
+  background: #d5e1d13b;
+  border-radius: 2px;
+}
+body.highfi-live #hfClearanceGauge .hf-gauge-fill {
+  display: block;
+  width: var(--hf-gauge-value, 0%);
+  max-width: 100%;
+  height: 100%;
+  background: #c8dbc8;
+  border-radius: 2px;
+}
+body.highfi-live #hfClearanceGauge .hf-gauge-limit {
+  position: absolute;
+  left: var(--hf-gauge-threshold, 60%);
+  top: -3px;
+  width: 1px;
+  height: 9px;
+  background: #f1f5ed;
+}
+body.highfi-live #hfClearanceValue {
+  display: block;
+  color: #d9e4d7;
+  font-size: 10px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+body.highfi-live #highfiEvidence[data-state="blocked"],
+body.highfi-live #highfiEvidence[data-state="failed"] { border-color: #edb2a080; }
+body.highfi-live #highfiEvidence[data-state="blocked"] #hfCheckState,
+body.highfi-live #highfiEvidence[data-state="failed"] #hfCheckState { color: #ffe1d5; }
+body.highfi-live #highfiEvidence[data-state="blocked"] .hf-gauge-fill { background: #e0ad99; }
+
+body.highfi-live #highfiForecast {
+  position: fixed;
+  left: calc(var(--app-viewport-left, 0px) + max(390px, var(--app-viewport-width, 100vw) * .36));
+  top: calc(var(--app-viewport-top, 0px) + var(--hf-header-height) + 12px);
+  width: 226px;
+  max-width: calc(var(--app-viewport-width, 100vw) - 482px);
+  padding: 7px 10px;
+  color: #f4f5ef;
+  background: rgba(18, 31, 29, .65);
+  border: 1px solid #dfeadd20;
+  border-radius: 4px;
+  z-index: 29;
+  pointer-events: none;
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+body.highfi-live #hfEtaValue {
+  display: inline;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 27px;
+  font-variant-numeric: tabular-nums;
+}
+body.highfi-live #hfEtaTarget { display: inline; margin-left: 6px; color: #e8eee4; font-size: 11px; line-height: 17px; }
+body.highfi-live #hfForecastLimit { display: block; margin: 2px 0 0; font-size: 10px; line-height: 15px; color: #cfdbcd; }
+/* Anchored coordinates must come from the real world projection supplied by the renderer. */
+body.highfi-live #highfiForecast[data-anchored="true"] {
+  left: var(--hf-target-x);
+  top: var(--hf-target-y);
+  width: max-content;
+  max-width: 226px;
+  min-width: 112px;
+  padding: 6px 9px;
+  transform: translate(-50%, calc(-100% - 16px));
+  text-align: center;
+}
+body.highfi-live #highfiForecast[data-anchored="true"]::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -20px;
+  width: 8px;
+  height: 8px;
+  transform: translateX(-50%);
+  border: 1px solid #f2f5ed;
+  border-radius: 50%;
+  box-sizing: border-box;
+  background: #192d263b;
+}
+body.highfi-live #highfiForecast[data-anchored="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -12px;
+  width: 1px;
+  height: 12px;
+  background: #f2f5edb3;
+}
+body.highfi-live #highfiForecast[data-anchored="true"] #hfEtaValue { font-size: 18px; line-height: 23px; }
+body.highfi-live #highfiForecast[data-anchored="true"] #hfEtaTarget { display: block; margin: 0; }
+body.highfi-live .topbar .battery { position: relative; padding-bottom: 7px; }
+body.highfi-live #hfEndBattery {
+  position: absolute;
+  bottom: -7px;
+  right: 0;
+  margin: 0;
+  color: #e5eee0;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+body.highfi-live[data-sat-display="l1"] #highfiEvidence,
+body.highfi-live[data-sat-display="l1"] #highfiForecast,
+body.highfi-live[data-sat-display="l1"] #hfEndBattery,
+body.highfi-live[data-sat-display="l12"] #highfiForecast,
+body.highfi-live[data-sat-display="l12"] #hfEndBattery { display: none !important; }
+body.highfi-live.mission-picker-open #highfiForecast { visibility: hidden; }
+body.highfi-live:is(.sat-editing, .free-map-workspace) :is(#highfiForecast, #highfiEvidence) { display: none !important; }
+
+/* The map editor uses the same route/check/forecast widgets, not the legacy SAT cards. */
+body.highfi-live.free-map-workspace { --hf-workspace-width: 336px; }
+body.highfi-live.free-map-workspace .minimap {
+  position: fixed;
+  left: calc(var(--app-viewport-left, 0px) + 10px);
+  top: calc(var(--app-viewport-top, 0px) + var(--hf-header-height) + 10px);
+  right: auto;
+  bottom: auto;
+  width: calc(var(--app-viewport-width, 100vw) - var(--hf-workspace-width) - 30px);
+  height: calc(var(--app-viewport-height, 100dvh) - var(--hf-header-height) - var(--hf-floor) - 10px);
+}
+body.highfi-live.free-map-workspace #freeMapWorkspacePanel {
+  position: fixed;
+  left: calc(var(--app-viewport-left, 0px) + var(--app-viewport-width, 100vw) - var(--hf-workspace-width) - 10px);
+  right: auto;
+  top: calc(var(--app-viewport-top, 0px) + var(--hf-header-height) + 10px);
+  bottom: auto;
+  width: var(--hf-workspace-width);
+  height: calc(var(--app-viewport-height, 100dvh) - var(--hf-header-height) - var(--hf-floor) - 10px);
+  max-height: none;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #dce7d338;
+  border-radius: 5px;
+  background: rgba(18, 34, 29, .78);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  overflow: hidden;
+}
+body.highfi-live.free-map-workspace #freeMapWorkspacePanel .copilot { display: none !important; }
+body.highfi-live.free-map-workspace .free-workspace-head { flex: none; gap: 8px; min-height: 28px; font-size: 13px; }
+body.highfi-live.free-map-workspace .free-workspace-head > button { min-height: 28px; padding: 4px 7px; font-size: 11px; }
+body.highfi-live.free-map-workspace #freeDestinationForm {
+  display: grid;
+  position: static;
+  width: auto;
+  max-height: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  gap: 5px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: transparent;
+  overflow: visible;
+  flex: none;
+}
+body.highfi-live.free-map-workspace #freeDestinationForm > :is(#freeDestination, #freeDestinationOptions) {
+  grid-column: 1 / -1;
+  min-height: 32px;
+  padding: 5px 7px;
+  font-size: 12px;
+  line-height: 20px;
+}
+body.highfi-live.free-map-workspace #freeDestinationForm button { min-height: 30px; padding: 4px 3px; font-size: 11px; line-height: 18px; }
+body.highfi-live.free-map-workspace #freeDestinationForm #cancelFreeNavigation { min-height: 28px; font-size: 10px; }
+body.highfi-live.free-map-workspace #freeViaList { max-height: 76px; padding: 2px 0; overflow-x: auto; scrollbar-width: thin; flex-wrap: nowrap; }
+body.highfi-live.free-map-workspace .free-via-item { padding: 3px 4px; font-size: 11px; line-height: 18px; }
+body.highfi-live.free-map-workspace #freeDestinationForm .free-via-item button { min-width: 24px; min-height: 25px; padding: 1px 3px; font-size: 12px; }
+body.highfi-live.free-map-workspace #hfWorkspaceSummary {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-height: 0;
+  padding: 9px 0 0;
+  border-top: 1px solid #dce7d329;
+  flex: 1 1 auto;
+}
+body.highfi-live.free-map-workspace .hf-workspace-title { margin: 0; font-size: 14px; font-weight: 600; line-height: 21px; color: #f2f4ed; }
+body.highfi-live.free-map-workspace .hf-workspace-state { margin: 0; color: #dce6d8; font-size: 12px; line-height: 18px; }
+body.highfi-live.free-map-workspace .hf-workspace-flow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 3px 0;
+  padding: 8px 0;
+  font-size: 12px;
+  line-height: 19px;
+  color: #edf1e7;
+}
+body.highfi-live.free-map-workspace .hf-workspace-flow .hf-flow-stop { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+body.highfi-live.free-map-workspace .hf-workspace-flow .hf-flow-arrow { flex: 0 0 auto; color: #bac9bd; }
+body.highfi-live.free-map-workspace .hf-workspace-flow .hf-flow-stop[data-updated="true"],
+body.highfi-live.free-map-workspace .hf-workspace-flow .hf-flow-stop[data-new="true"] { background: #dceaca1c; border-radius: 3px; padding: 0 3px; }
+body.highfi-live.free-map-workspace :is(#hfWorkspaceCheck, #hfWorkspaceForecast) {
+  flex: none;
+  margin: 0;
+  padding: 7px 0 0;
+  border: 0;
+  border-top: 1px solid #e1eadd20;
+  border-radius: 0;
+  background: transparent;
+  color: #dce6d8;
+  font-size: 12px;
+  line-height: 19px;
+}
+body.highfi-live.free-map-workspace #hfWorkspaceForecast { font-variant-numeric: tabular-nums; color: #f0f2e8; }
+body.highfi-live.free-map-workspace #hfWorkspaceForecast :is(strong, b) { font-size: 20px; font-weight: 600; }
+body.highfi-live.free-map-workspace #hfWorkspaceSummary #hfInfoDetails { margin-top: 1px; flex: 0 1 auto; }
+body.highfi-live.free-map-workspace #hfWorkspaceSummary #hfInfoDetails[open] { max-height: min(180px, 26dvh); }
+body.highfi-live.free-map-workspace #freeMapWorkspacePanel > #decisionPanel {
+  position: static;
+  flex: none;
+  margin: auto 0 0;
+  padding: 8px 0 0;
+  background: none;
+  border: 0;
+  border-top: 1px solid #dce7d329;
+}
+body.highfi-live.free-map-workspace #freeMapWorkspacePanel #decisionPanel .decision-buttons { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; }
+body.highfi-live.free-map-workspace #freeMapWorkspacePanel #decisionPanel .decision-buttons > button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 4px;
+  font-size: 12px;
+  line-height: 20px;
+  background: #173228a8;
+  border-color: #dce8dc42;
+  color: #edf1e8;
+}
+body.highfi-live.free-map-workspace #freeMapWorkspacePanel #decisionPanel .decision-buttons > button.primary { background: #456c4cd9; border-color: #b9cfaa80; }
+body.highfi-live[data-sat-display="l1"] #hfWorkspaceCheck,
+body.highfi-live[data-sat-display="l1"] #hfWorkspaceForecast,
+body.highfi-live[data-sat-display="l12"] #hfWorkspaceForecast { display: none !important; }
+body.highfi-live :is(#highfiEvidence, #highfiForecast, #hfEndBattery, #hfWorkspaceSummary, #hfWorkspaceCheck, #hfWorkspaceForecast, #hfInfoDetails, #hfClearanceGauge)[hidden] { display: none !important; }
+body.highfi-live.free-map-workspace #freeMapWorkspacePanel[hidden],
+body.highfi-live.free-map-workspace #decisionPanel[hidden] { display: none !important; }
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  body.highfi-live #highfiPrompt { width: 326px; }
+  body.highfi-live #highfiForecast { left: calc(var(--app-viewport-left, 0px) + 364px); width: 206px; max-width: calc(var(--app-viewport-width, 100vw) - 468px); }
+  body.highfi-live.free-map-workspace { --hf-workspace-width: 316px; }
+}
+@media (max-height: 650px) and (min-width: 761px) {
+  body.highfi-live #highfiPrompt { padding-top: 7px; padding-bottom: 6px; }
+  body.highfi-live #hfTaskFlow { margin-top: 5px; padding-top: 4px; }
+  body.highfi-live.free-map-workspace #freeMapWorkspacePanel { padding: 8px; gap: 5px; }
+  body.highfi-live.free-map-workspace #hfWorkspaceSummary { gap: 4px; padding-top: 6px; }
+  body.highfi-live.free-map-workspace .hf-workspace-flow { margin: 0; padding: 4px 0; }
+  body.highfi-live.free-map-workspace :is(#hfWorkspaceCheck, #hfWorkspaceForecast) { padding-top: 5px; font-size: 11px; line-height: 17px; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  body.highfi-live #highfiPrompt { width: calc(var(--app-viewport-width, 100vw) - 20px); }
+  body.highfi-live #highfiForecast { left: calc(var(--app-viewport-left, 0px) + 10px); top: calc(var(--app-viewport-top, 0px) + 202px); width: 210px; max-width: calc(100vw - 90px); padding: 5px 8px; }
+  body.highfi-live #hfEtaValue { font-size: 18px; line-height: 22px; }
+  body.highfi-live .map-wrap #highfiEvidence { left: 4px; right: 4px; bottom: 26px; padding: 4px; }
+  body.highfi-live #hfCheckState { font-size: 9px; line-height: 12px; }
+  body.highfi-live #hfClearanceValue { font-size: 9px; line-height: 12px; }
+  body.highfi-live.free-map-workspace .minimap { left: calc(var(--app-viewport-left, 0px) + 10px); top: calc(var(--app-viewport-top, 0px) + var(--hf-header-height) + 8px); width: calc(var(--app-viewport-width, 100vw) - 20px); height: calc(var(--app-viewport-height, 100dvh) * .42 - var(--hf-header-height)); }
+  body.highfi-live.free-map-workspace #freeMapWorkspacePanel { left: calc(var(--app-viewport-left, 0px) + 10px); top: calc(var(--app-viewport-top, 0px) + var(--app-viewport-height, 100dvh) * .42 + 16px); width: calc(var(--app-viewport-width, 100vw) - 20px); height: calc(var(--app-viewport-height, 100dvh) * .58 - var(--hf-floor) - 16px); padding: 8px; gap: 5px; }
+  body.highfi-live.free-map-workspace .hf-workspace-flow { padding: 3px 0; gap: 4px; font-size: 11px; line-height: 17px; }
+  body.highfi-live.free-map-workspace #hfWorkspaceSummary { gap: 4px; padding-top: 5px; }
+  body.highfi-live.free-map-workspace #freeDestinationForm > :is(#freeDestination, #freeDestinationOptions) { grid-column: span 3; }
+}
+/* The original cards are retained as calculation/logging data, never as a second visible cockpit. */
+body.highfi-live .copilot { display: none !important; }
+body.highfi-live :is(#hfTaskFlow,.hf-workspace-flow) .hf-flow-stop > b { display:block;font-weight:500;line-height:18px; }
+body.highfi-live :is(#hfTaskFlow,.hf-workspace-flow) .hf-flow-stop > span { display:block; }
+body.highfi-live :is(#hfTaskFlow,.hf-workspace-flow) .hf-flow-stop[data-state="cancelled"] { color:#b9c1bb;text-decoration:line-through; }
+body.highfi-live .hf-flow-updated { outline:1px solid #d9e8c36b;border-radius:3px;background:#bdd5a816; }
+body.highfi-live #hfInfoContent section { margin:6px 0;padding-top:5px;border-top:1px solid #d9e4d52b; }
+body.highfi-live #hfInfoContent p { margin:3px 0;font-size:12px;line-height:18px; }
+body.highfi-live #hfWorkspaceCheck,body.highfi-live #hfWorkspaceForecast { white-space:pre-line; }
+body.highfi-live #hfWorkspaceSummary #hfInfoDetails:not([open]) { flex:none; }
+body.highfi-live #highfiForecast[data-anchored="true"] { top:calc(var(--hf-target-y) + 40px);transform:translateX(-50%); }
+body.highfi-live #highfiForecast[data-anchored="true"]::before { top:-44px;bottom:auto; }
+body.highfi-live #highfiForecast[data-anchored="true"]::after { top:-36px;bottom:auto;height:30px; }
+body.highfi-live.n1-active[data-sat-display="l1"] #highfiEvidence:not([hidden]) { display:block !important; }
+body.highfi-live :is(#hfDefaultRule,#hfDecisionClock,#hfTaskFlow,#highfiPrompt,#highfiActions)[hidden]{display:none !important;}
+body.highfi-live.free-map-workspace .hf-workspace-flow{flex-wrap:nowrap;align-items:flex-start;gap:4px;}
+body.highfi-live.free-map-workspace .hf-workspace-flow .hf-flow-stop{flex:1 1 0;min-width:0;max-width:none;text-align:center;font-size:11px;line-height:16px;}
+body.highfi-live.free-map-workspace .hf-workspace-flow .hf-flow-arrow{padding-top:12px;}
+body.highfi-live #trafficReadout{display:none !important;}
