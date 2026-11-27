@@ -175,7 +175,7 @@
   const rule=doc.getElementById('hfDefaultRule');rule.hidden=!current.clock.active;setText(rule,m?.id==='N4'?'未操作将由AI避让':m?.id==='N2'?'未操作将自动改道':'未操作将由AI接手');
   paintVisual(doc,visual,context);
   const ec=doc.getElementById('hfEditorClock');if(ec){ec.hidden=s.status!=='editing'||!current.clock.active;setText(ec,current.clock.text+' · 未提交将由AI'+(m?.id==='N4'?'避让':m?.id==='N2'?'改道':'接手'));}
-  const es=doc.getElementById('hfEditorSummary');if(es){es.hidden=s.status!=='editing';setText(es,[current.action,current.basis,current.projection].filter(Boolean).join('。'));}
+  const es=doc.getElementById('hfEditorSummary');if(es){es.hidden=s.status!=='editing';const c=visual.check,f=visual.forecast,lines=[visual.action];if(c)lines.push(finite(c.minimum)&&finite(c.threshold)?'采样净距 '+fmt(c.minimum)+'m '+(c.minimum>=c.threshold?'≥':'<')+' '+fmt(c.threshold)+'m':c.label);if(f)lines.push(f.eta?'若执行：'+f.eta+'至'+f.target+(f.endBattery!==null?' · 余电'+fmt(f.endBattery)+'%':''):f.status);setText(es,lines.filter(Boolean).join('\n'));}
   const gps=doc.getElementById('hfGpsStatus');setText(gps,s.landed?'已着陆（GPS）':s.status==='collision'?'飞行停止':s.landing?'降落中（GPS）':s.status==='manual'?'手动飞行（GPS）':s.status==='review'&&s.taskStarted?'悬停（GPS）':['running','photo','editing','waiting','inspecting','holding'].includes(s.status)?'飞行中（GPS）':s.status==='paused'?'已暂停（GPS）':'待命（GPS）');
   const flow=doc.getElementById('hfTaskFlow');paintFlow(doc,flow,visual.flow);flow.hidden=!visual.flow.length;
   syncRoutes(doc,context,current);
