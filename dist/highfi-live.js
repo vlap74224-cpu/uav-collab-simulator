@@ -157,7 +157,7 @@
    if(['manual','paused','collision','complete'].includes(s.status)||s.landed)f=null;
    out.forecast={pending:!f||!finite(f.seconds),eta:f&&finite(f.seconds)?duration(f.seconds):null,seconds:f&&finite(f.seconds)?f.seconds:null,target,landing:m.id==='N5',endBattery:f&&finite(f.endBattery)?f.endBattery:null,taskEndBattery:m.id==='N1'&&finite(f?.taskEndBattery)?f.taskEndBattery:null,condition,secondary,status:terminal(s)?'飞行已结束':s.status==='manual'?'手动飞行，暂无到达预测':s.status==='paused'?'继续飞行后更新预测':blockedFree?'预测待更新':'正在计算预测'};
   }
-  for(const [key,label]of [['action','目标与行动'],...(reason?[['reason','决策依据']]:[]),...(future?[['projection','预测条件与记录']]:[])])out.details.push({key,label,rows:key==='action'&&['N2','N4'].includes(m.id)?[{label:'行动',value:out.title},{label:'状态',value:out.action},...(model.clock.active?[{label:'决策',value:model.clock.text}]:[])]:rows(ctx,key).map(x=>({label:x[0],value:text(x[1])}))});
+  for(const [key,label]of [['action','目标与行动'],...(reason?[['reason','决策依据']]:[]),...(future?[['projection','预测条件与记录']]:[])])out.details.push({key,label,rows:key==='action'&&['N2','N4','N5'].includes(m.id)?[{label:'行动',value:out.title},{label:'状态',value:out.action},...(future&&model.clock.active?[{label:'决策',value:model.clock.text}]:[])]:rows(ctx,key).map(x=>({label:x[0],value:text(x[1])}))});
   return out;
  }
  let runtime=null,current=null,context=null,lastPaint=0,mounted=false;

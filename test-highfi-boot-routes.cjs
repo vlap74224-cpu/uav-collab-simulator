@@ -20,6 +20,8 @@ for(const id of ['N2','N4','N5']){
  for(const mode of ['l1','l12','l123']){
   const before=JSON.stringify(ctx),scene=UI.sceneFor({...ctx,mode});assert.equal(scene.comparisonActive,mode!=='l1');
   assert.equal(scene.executingRoute.length>1,mode!=='l1');assert.equal(!!scene.candidateRoute,mode!=='l1');assert.equal(scene.overviewRoutes.length,mode==='l1'?1:2);assert.equal(JSON.stringify(ctx),before);
+  const detail=UI.compact({...ctx,mode}, {...UI.describe({...ctx,mode}),clock:{active:true,seconds:10,text:'剩余10秒'}}).details;
+  assert.equal(JSON.stringify(detail).includes('剩余10秒'),mode==='l123','expanded details follow the same numeric-time condition');
  }
  if(id==='N4'){ctx.state.n4Action='ai';ctx.state.n4Decision.status='resolved';}else ctx.state.flightEvent.phase='executing';
  const executing=UI.sceneFor(ctx);assert.equal(executing.comparisonActive,false);assert.deepEqual(executing.executingRoute,[]);assert.equal(executing.candidateRoute,null);assert(executing.navigationMarks.every(m=>m.source==='executing'));
