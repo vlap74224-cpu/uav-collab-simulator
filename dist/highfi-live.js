@@ -84,6 +84,24 @@
   const p=ctx.position;if(p&&finite(p.x)&&finite(p.y))return [[p.x,p.y],...route.slice(index)];
   const a=route[index-1],b=route[index],f=lengths[index-1]?Math.max(0,Math.min(1,(at-traversed)/lengths[index-1])):0;return [[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],...route.slice(index)];
  }
+ function navigationMarks(ctx,model=describe(ctx)){
+  const s=ctx.state||{},m=ctx.mission||{},altitude=s.altitude,marks=[];
+  if(!m.id||terminal(s)||s.status==='editing'||s.freeMapWorkspace||!finite(altitude))return marks;
+  function next(route,source){
+   if(!Array.isArray(route)||route.length<2||!route.every(p=>Array.isArray(p)&&p.length>=2&&p.slice(0,2).every(finite)))return;
+   for(let i=1;i<route.length;i++){
+    const a=route[i-1],b=route[i],dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);if(length<.5)continue;
+    const c=route[i+1],tx=c?c[0]-b[0]:0,ty=c?c[1]-b[1]:0,turn=c?Math.atan2(dx*ty-dy*tx,dx*tx+dy*ty):0;
+    if(c&&Math.abs(turn)<Math.PI/24)continue;
+    const kind=c?'turn':'target';if(m.id==='N4'&&(ctx.mode||'l123')==='l1'&&kind==='target')return;
+    marks.push({id:source+'-'+i,point:b.slice(0,2),altitude,kind,source,direction:Math.abs(turn)<Math.PI/24?'ahead':turn>0?'right':'left',label:source==='candidate'?'建议绕行点':kind==='turn'?'下一转弯点':'下一航点'});return;
+   }
+  }
+  next(tailRoute({...ctx,draft:null}),'executing');
+  if((ctx.mode||'l123')!=='l1'&&model.showCandidate)next(m.candidateRoute,'candidate');
+  if(marks.length===2&&Math.hypot(marks[0].point[0]-marks[1].point[0],marks[0].point[1]-marks[1].point[1])<.5)marks.shift();
+  return marks;
+ }
  // Small visual fields read the same route checks and forecasts as the existing panels.
  // Full prose remains available only on demand, within the selected SAT condition.
  function compact(ctx={},model=describe(ctx)){
@@ -162,6 +180,7 @@
   const gps=make('span','hfGpsStatus','待命（GPS）');doc.querySelector('.brand')?.after(gps);
   const editor=doc.getElementById('editor');if(editor)editor.prepend(make('p','hfEditorClock'),make('p','hfEditorSummary'));
   setupCamera(win,make);
+  setupRouteGuidance(win,make);
   win.addEventListener('resize',()=>refresh(true));win.addEventListener('world-ready',()=>refresh(true));doc.addEventListener('click',()=>setTimeout(()=>refresh(true),0));
   setInterval(()=>refresh(),80);refresh(true);
  }
@@ -212,10 +231,44 @@
  function findKind(v,kind){if(!v||typeof v!=='object')return null;if(v.kind===kind)return v;for(const q of Array.isArray(v)?v:Object.values(v)){const hit=findKind(q,kind);if(hit)return hit;}return null;}
  function syncRoutes(doc,ctx,model){
   const s=ctx.state,m=ctx.mission;if(!m)return;const editing=s.status==='editing',pending=['choice','planning','editing'].includes(model.phase),hide=pending&&!editing&&!model.showCandidate;
-  for(const id of ['suggestedRoute','remainingRoute']){const el=doc.getElementById(id);if(el)el.classList.toggle('hf-hidden-candidate',hide);}
+  const suggested=doc.getElementById('suggestedRoute'),candidatePoints=(suggested?.getAttribute('points')||'').trim(),activePoints=(doc.getElementById('activeRoute')?.getAttribute('points')||'').trim(),suppressCandidate=hide||!editing&&s.status==='review'&&!!candidatePoints&&candidatePoints===activePoints;
+  if(suggested)suggested.classList.toggle('hf-hidden-candidate',suppressCandidate);
+  // This is the configured later task itinerary, never the unconfirmed detour.
+  doc.getElementById('remainingRoute')?.classList.remove('hf-hidden-candidate');
   const points=doc.getElementById('waypoints');if(points)points.classList.toggle('hf-hidden-candidate',hide&&['N2','N4'].includes(m.id));
+  const affected=doc.getElementById('hfMapAffectedRoute');if(affected){
+   const zone=m.id==='N2'&&(s.noFlyVisible||s.noFlyDetected)&&ctx.mode!=='l1'&&!editing?m.hazard:null,route=m.n2Plan?.original||m.interruptedRoute||m.initialRoute||s.route||[],segments=[];
+   if(zone&&[zone.x,zone.y,zone.r].every(finite))for(let i=1;i<route.length;i++){const a=route[i-1],b=route[i],dx=b[0]-a[0],dy=b[1]-a[1],d=dx*dx+dy*dy,t=d?Math.max(0,Math.min(1,((zone.x-a[0])*dx+(zone.y-a[1])*dy)/d)):0;if(Math.hypot(a[0]+t*dx-zone.x,a[1]+t*dy-zone.y)<zone.r+(zone.margin||0))segments.push([a,b]);}
+   const signature=JSON.stringify(segments);if(affected.dataset.signature!==signature){affected.dataset.signature=signature;affected.replaceChildren(...segments.map(segment=>{const line=doc.createElementNS('http://www.w3.org/2000/svg','polyline');line.setAttribute('class','hf-map-restricted-segment');line.setAttribute('points',segment.map(p=>p.join(',')).join(' '));return line;}));}
+  }
   const distance=doc.getElementById('trafficReadout');if(distance&&m.id==='N4')distance.classList.toggle('hf-hide-distance',ctx.mode==='l1');
   if(m.id==='N4'&&ctx.mode==='l1')for(const n of doc.querySelectorAll('[data-traffic-label],#trafficMapLabel,.traffic-target-label strong,.traffic-target-edge-copy strong'))if(/\d|距离|间隔/.test(n.textContent))setText(n,'移动飞行物');
+  const rerouted=m.id==='N2'&&(s.flightEvent?.phase==='executing'||!!s.noFlyBypassComplete)||m.id==='N4'&&!!(s.n4Action||s.n4Execution)||m.id==='N5'&&s.resourceDetected&&s.flightEvent?.phase==='executing';
+  doc.body.dataset.hfRerouted=rerouted?'true':'false';
+  const legend=doc.querySelector('.route-legend');if(legend){
+   const items=[{kind:rerouted?'rerouted':'executing',text:s.status==='review'?'待确认航线':rerouted?'执行绕行':'执行航线'}];
+   if(!suppressCandidate&&candidatePoints)items.push({kind:'candidate',text:editing?'编辑航线':pending&&['N2','N4'].includes(m.id)?'建议绕行':'待确认航线'});
+   items.push({kind:'flown',text:'已飞轨迹'});
+   const signature=JSON.stringify(items);if(legend.dataset.hfKey!==signature){legend.dataset.hfKey=signature;legend.replaceChildren(...items.map(item=>{const row=doc.createElement('span'),swatch=doc.createElement('i');row.className='hf-route-key';swatch.dataset.routeKind=item.kind;swatch.setAttribute('aria-hidden','true');row.append(swatch,doc.createTextNode(item.text));return row;}));}
+  }
+ }
+ function setupRouteGuidance(win,make){
+  const doc=win.document,active=doc.getElementById('activeRoute'),suggested=doc.getElementById('suggestedRoute');
+  if(active&&suggested&&active.parentNode===suggested.parentNode){const layer=doc.createElementNS('http://www.w3.org/2000/svg','g');layer.id='hfMapAffectedRoute';layer.setAttribute('aria-label','原航线受禁飞区影响的航段');suggested.parentNode.insertBefore(layer,suggested);}
+  const style=make('style','hf-route-guidance-styles');style.textContent=`
+  body.highfi-live #activeRoute{stroke:#ffce83;stroke-width:3;stroke-dasharray:none;vector-effect:non-scaling-stroke;filter:drop-shadow(0 1px 1px #14282e);}
+  body.highfi-live[data-hf-rerouted="true"] #activeRoute{stroke:#72e2ef;}
+  body.highfi-live #suggestedRoute{stroke:#72e2ef;stroke-width:3;stroke-dasharray:7 5;vector-effect:non-scaling-stroke;filter:drop-shadow(0 1px 1px #14282e);}
+  body.highfi-live #originalRoute{stroke:#ffce83;opacity:.45;vector-effect:non-scaling-stroke;}
+  body.highfi-live #flownRoute{stroke:#71a9df;stroke-width:2;vector-effect:non-scaling-stroke;}
+  body.highfi-live .hf-map-restricted-segment{fill:none;stroke:#ef7777;stroke-width:4;vector-effect:non-scaling-stroke;pointer-events:none;}
+  body.highfi-live .route-legend{gap:7px;flex-wrap:wrap;align-items:center;}
+  body.highfi-live .hf-route-key{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+  body.highfi-live .hf-route-key i{display:inline-block;width:17px;height:0;border-top:3px solid #ffce83;}
+  body.highfi-live .hf-route-key i:is([data-route-kind="candidate"],[data-route-kind="rerouted"]){border-top-color:#72e2ef;}
+  body.highfi-live .hf-route-key i[data-route-kind="candidate"]{border-top-style:dashed;}
+  body.highfi-live .hf-route-key i[data-route-kind="flown"]{border-top-color:#71a9df;border-top-width:2px;}
+  `;win.document.head.append(style);
  }
  function readyForDecision(){
   if(!runtime)return false;refresh(true);const p=document.getElementById('highfiPrompt'),accept=document.getElementById('accept');return !!(p&&!p.hidden&&p.getBoundingClientRect().width>0&&current&&['choice','editing'].includes(current.phase)&&accept&&!accept.disabled&&!accept.hidden);
@@ -248,7 +301,7 @@
   if(m.id==='N1'&&ctx.photoForecast?.point){const next=m.photoCheckpoints?.find(t=>t.id===ctx.photoForecast.target);forecastAnchor={point:next?.target||ctx.photoForecast.point,altitude:next?.target?next.targetAltitude??altitude:altitude};}
   if(m.id==='N4'&&(s.n4Detected||s.conflictAlert)&&s.traffic){const t=s.traffic,x=finite(t.x)&&finite(t.vx)&&finite(t.time)?t.x+t.vx*t.time:null,y=finite(t.y)&&finite(t.vy)&&finite(t.time)?t.y+t.vy*t.time:null;forecastAnchor=finite(x)&&finite(y)?{point:[x,y],altitude:t.altitude??altitude}:null;}
   const clearance=spatialClearance(ctx);
-  return {node:m.id,mode,phase:current.phase,altitude,target,forecastAnchor,clearance,zone,executingRoute,candidateRoute,originalRoute:reason&&zone?originalRoute:[],rerouted:m.id==='N2'&&(s.flightEvent?.phase==='executing'||!!s.noFlyBypassComplete),waypoints:reason&&candidateRoute?detourStops(m).filter(x=>!m.destination?.point||Math.hypot(x.point[0]-m.destination.point[0],x.point[1]-m.destination.point[1])>.5).map(x=>({...x,altitude})):[],affectedRoute:affectedSegments[0]||[],affectedSegments,pending,visible:!editing&&!terminal(s)};
+  return {node:m.id,mode,phase:current.phase,altitude,target,forecastAnchor,clearance,zone,executingRoute,candidateRoute,navigationMarks:navigationMarks(ctx,current),originalRoute:reason&&zone?originalRoute:[],rerouted:m.id==='N2'&&(s.flightEvent?.phase==='executing'||!!s.noFlyBypassComplete)||m.id==='N4'&&!!(s.n4Action||s.n4Execution)||m.id==='N5'&&s.resourceDetected&&s.flightEvent?.phase==='executing',waypoints:reason&&candidateRoute?detourStops(m).filter(x=>!m.destination?.point||Math.hypot(x.point[0]-m.destination.point[0],x.point[1]-m.destination.point[1])>.5).map(x=>({...x,altitude})):[],affectedRoute:affectedSegments[0]||[],affectedSegments,pending,visible:!editing&&!terminal(s)};
  }
  function setupCamera(win,make){
   const doc=win.document,tools=doc.querySelector('.camera-tools'),capture=doc.getElementById('capture');if(!tools||!capture)return;
@@ -261,5 +314,5 @@
   setInterval(()=>{if(recorder?.state==='recording'){const t=Math.floor((performance.now()-started)/1000);setText(timer,String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'));}},250);
   doc.body.dataset.hfCamera='photo';
  }
- return {describe,compact,clock,mount,refresh,readyForDecision,snapshot,routeOverlay,sceneOverlay,spatialClearance};
+ return {describe,compact,clock,mount,refresh,readyForDecision,snapshot,routeOverlay,sceneOverlay,spatialClearance,navigationMarks};
 });

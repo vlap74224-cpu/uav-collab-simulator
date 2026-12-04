@@ -1,0 +1,20 @@
+{
+  "release": "route-guidance-20261204-r1",
+  "previousPublishedCommit": "93e9b24c18e419fcffebf2eb0ba71bdf9aaf5280",
+  "problem": "The cockpit camera and horizontal route are coplanar. Correct 3D route coordinates therefore project to one horizontal line; normal flight also omitted the next turn marker, and small-map world-scaled strokes became less than one pixel.",
+  "changes": [
+    "Render the actual 3D route with a 3 CSS pixel centre and dark outline; retain the original coordinates and altitude.",
+    "Show the next actual turn or destination with a small vertical navigation symbol and direction arrow; add the unconfirmed candidate's marker only in L2/L3.",
+    "Use the existing overview button to frame current route and zone geometry; do not switch the user's camera automatically.",
+    "Restore constant-width map paths, executed solid versus candidate dashed styles, consistent route colours and the existing map legend.",
+    "Keep later task itinerary visible in L1; hide only the withheld candidate. Place red affected segments above the actual map line."
+  ],
+  "routeColours": {"original": "warm orange", "candidate": "cyan dashed", "confirmedDetour": "cyan solid", "affected": "red"},
+  "preserved": ["actual route and altitude", "flight and battery mechanics", "decision deadlines and logs", "SAT candidate gating", "manual controls", "camera controls", "bottom-right wheel", "legacy text entry"],
+  "navigationSymbols": {"maximum": 2, "anchor": "real route point and flight altitude", "size": "34 by 44 CSS pixels", "meaning": "navigation instruction only; not a validated safe corridor", "hiddenWhen": ["behind the camera", "building occluded", "outside the visible viewport", "overlapping permanent controls", "duplicate screen location"]},
+  "checks": ["test-navigation-marks-highfi.cjs", "test-route-guidance-renderer.mjs", "test-clearance-spatial-hud.mjs", "test-highfi-live.cjs", "test-highfi-compact.cjs", "test-world-clearance-measurement.mjs", "prepare-highfi.cjs"],
+  "localBackup": "docs/backups/route-guidance-20261204",
+  "browserVisualInspection": false,
+  "browserInspectionBlock": "The browser site-safety check was unavailable; it was not bypassed.",
+  "limitations": ["At aircraft eye level, the centreline of a horizontal route still lies on the route-plane horizon. Navigation symbols show the next action; the map and task overview show the full bend geometry.", "GPU shader compilation and physical iPad appearance have not been inspected in a browser."]
+}
