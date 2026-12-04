@@ -65,7 +65,7 @@ function projection(m,s,position,draft){
  const nextEta=seconds(f.seconds)+'至'+f.displayName+(Number.isFinite(f.endBattery)?' · 余电'+charge(f.endBattery):''),taskEta=seconds(f.taskSeconds),taskEnd=Number.isFinite(f.taskEndBattery)?charge(f.taskEndBattery):'暂不可预测';
  const fullResult=Number.isFinite(f.taskSeconds)&&Number.isFinite(f.taskEndBattery)?'全程约'+taskEta+'至终点 · 预计余电'+taskEnd:'全程到达时间或终点余电暂不可预测';
  const limits='拍照按每点20秒估算；悬停、转弯、减速可能使任务延后。';
- const performance='预计任务顺利完成率97%';
+ const performance=stats.count?'此前已完成'+stats.count+'段飞行，可核对实际预测记录':'暂无已完成航段记录';
  if(waiting)return [['预计','保存后'+nextEta+'；'+fullResult],['局限',limits],['表现',performance]];
  return [['预计',nextEta+'；'+fullResult],['局限',limits],['表现',performance]];
 }

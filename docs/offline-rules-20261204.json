@@ -1,0 +1,56 @@
+{
+  "release": "rules-20261204-v2",
+  "architecture": "Offline source review and regression tests -> compiled runtime parameters and policy identifiers -> current-state route and energy calculations",
+  "runtime": {
+    "files": ["dist/evidence-rules.js", "dist/evidence-engine.js"],
+    "bytesBefore": 41932,
+    "bytesAfter": 3793,
+    "gzipCombinedBefore": 7468,
+    "gzipCombinedAfter": 1860,
+    "ruleHash": "8d1b284605aab35a25c61f500f12df575e460b9bfa54b4ee629119671d2a2556",
+    "rawDataLoaded": false,
+    "offlineAuditLoaded": false,
+    "flightGeometry": "Original Core/Sequence configuration retained; no imported duplicate needed at runtime"
+  },
+  "archive": "research/evidence",
+  "researchPage": {
+    "summaryBytes": 6018,
+    "readsRecordsOnInitialLoad": false,
+    "visibleRecordLimit": 20,
+    "export": "Full matching original decision records, including before/after contexts",
+    "review": "Precomputed offline result only, checked against loaded rule hash"
+  },
+  "evidenceStatus": {
+    "parameterCount": 17,
+    "calibratedParameterCount": 0,
+    "officialReferenceRows": 242,
+    "referenceMeaning": "One generated two-aircraft encounter, not 242 flights or small-UAV real-flight observations",
+    "energyMeasurementsImported": false,
+    "modelTrainingClaim": false,
+    "numericFlightConditionsChanged": false,
+    "oldUnsupported97Percent": "Removed from shared photo projection; actual completed-segment records used instead"
+  },
+  "checksPassed": [
+    "test-evidence-integration.cjs: pinned official source, SI conversion, offline CPA vs production N4, reproducible compilation, compact packaging, live state and effective mission overrides, actual highfi energy consumption",
+    "test-evidence-admin.cjs: lazy record reading, recent20 preview, complete export, generation barrier, hash mismatch, network failure, precomputed results",
+    "test-evidence-controller.cjs: 13 decision branches and rates with compiled runtime enabled",
+    "test-highfi-live.cjs: 15 presentation checks",
+    "test-highfi-compact.cjs: 26 compact presentation checks",
+    "test-record-controls.cjs and test-record-archive.cjs",
+    "test-route-evidence-highfi.cjs and test-route-guidance-renderer.mjs",
+    "test-n4-precompute.cjs at 1x,4x,8x",
+    "prepare-highfi.cjs"
+  ],
+  "oldFixtureLimitations": [
+    "test-n4-live.cjs and test-n5-landing.cjs omit recordsInvalidated in extracted cockpit fixtures",
+    "test-n5-takeover.cjs omits n4Active in extracted fixture",
+    "test-n1-prediction.cjs still expects old first-station-only limitation wording",
+    "Production code was not changed to satisfy these stale fixtures"
+  ],
+  "remainingPerformanceFactor": {
+    "glbFiles": 34,
+    "glbBytes": 217052280,
+    "note": "Model payload dominates initial transfer and geometry processing; rule splitting alone does not prove a smooth GPU/browser frame rate"
+  },
+  "privacy": "No participant logs uploaded; original browser export/clear controls preserved"
+}

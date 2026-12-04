@@ -1,1 +1,41 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>依据资料库与决策核对</title><style>body{font:16px/1.6 system-ui;margin:24px auto;padding:0 18px;max-width:1050px;color:#23352f;background:#f4f6f3}a{color:#235b48}button{padding:9px 14px;margin:4px;border:1px solid #83988a;background:white;border-radius:4px}table{width:100%;border-collapse:collapse;background:white}td,th{text-align:left;padding:9px;border-bottom:1px solid #d6ded7;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:white;padding:12px}details{margin:12px 0}small{display:block}#status{font-weight:600}</style></head><body><a href="admin.html">← 研究后台</a> · <a href="highfi.html">飞行界面</a><h1>依据资料库与决策核对</h1><p id="status"></p><p>机型尚未指定。现有速度、间隔、能耗及电量储备是研究参数，尚无实飞标定；导入资料不等于获得现实飞行安全认证。</p><button id="download">下载资料库 JSON</button><button id="records">下载本机决策依据</button><button id="verify">运行公开轨迹核对</button><p id="result" role="status"></p><h2>来源与适用范围</h2><table><thead><tr><th>来源</th><th>类别与范围</th></tr></thead><tbody id="sources"></tbody></table><h2>当前计算使用的参数</h2><table><thead><tr><th>参数</th><th>值与单位</th><th>依据状态</th></tr></thead><tbody id="parameters"></tbody></table><details><summary>本机决策记录</summary><p>来自本浏览器原有实验记录；与原后台下载和一键清空同步。无记录时不填入历史表现。</p><pre id="ledger"></pre></details><details><summary>环境与任务数据</summary><pre id="environment"></pre></details><script src="evidence-db.js?v=evidence1"></script><script src="evidence-engine.js?v=evidence1"></script><script src="evidence-admin.js?v=evidence1"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>规则与参数依据</title>
+  <style>
+    body{font:16px/1.6 system-ui;margin:24px auto;padding:0 18px 32px;max-width:1000px;color:#23352f;background:#f4f6f3}a{color:#235b48}h1{margin-bottom:8px}h2{font-size:20px}button{padding:10px 14px;margin:4px 6px 4px 0;border:1px solid #83988a;background:white;border-radius:5px;cursor:pointer}table{width:100%;border-collapse:collapse;background:white}td,th{text-align:left;padding:9px;border-bottom:1px solid #d6ded7;overflow-wrap:anywhere}details{margin:18px 0;border:1px solid #d6ded7;border-radius:5px;padding:12px;background:#fff}summary{font-weight:600;cursor:pointer}.muted{font-size:14px;color:#53645b}.notice{border-left:3px solid #83988a;padding:8px 14px;background:#fff}.list{padding-left:22px}.list li{margin:8px 0}.table-wrap{overflow-x:auto}#status{font-weight:600}#ledgerStatus{font-size:14px}#ledger li{overflow-wrap:anywhere}@media(max-width:600px){body{font-size:15px;margin-top:16px}td,th{padding:6px}}
+  </style>
+</head>
+<body>
+  <nav><a href="admin.html">← 研究后台</a> · <a href="highfi.html">飞行界面</a></nav>
+  <h1>规则与参数依据</h1>
+  <p class="muted">这是 GitHub 线上页面。操作记录仅保存在当前浏览器，与原后台下载及清空功能同步。</p>
+  <p id="status" role="status">正在读取精简规则包…</p>
+  <p class="notice">飞行页只读取规则与参数。完整文献目录、原始轨迹及核对工具保存在研究存档中，不随飞行页加载。机型尚未确定，现有数值参数仍待标定。</p>
+  <div><button id="download" type="button">下载精简规则包</button><button id="records" type="button">下载本浏览器决策依据</button><button id="verify" type="button" disabled>查看离线核对结果</button></div>
+  <p id="result" role="status"></p>
+  <h2>程序遵循的规则</h2>
+  <ul id="policies" class="list"></ul>
+  <p class="muted">文献提供计算与验证方法，不直接证明本项目的距离、电量、时间阈值正确。</p>
+  <details>
+    <summary>参数、单位与依据状态</summary>
+    <p class="muted">以下是规则包默认值；场景覆盖值保存在每次决策记录中。</p>
+    <div class="table-wrap"><table><thead><tr><th>参数</th><th>值与单位</th><th>依据状态</th></tr></thead><tbody id="parameters"></tbody></table></div>
+  </details>
+  <details>
+    <summary>来源与适用范围</summary>
+    <div class="table-wrap"><table><thead><tr><th>来源</th><th>适用范围</th></tr></thead><tbody id="sources"></tbody></table></div>
+  </details>
+  <p><a href="https://github.com/vlap74224-cpu/uav-collab-simulator/tree/main/research/evidence" target="_blank" rel="noopener">查看完整研究存档 ↗</a></p>
+  <details id="recordDetails">
+    <summary>查看本浏览器决策记录</summary>
+    <p class="muted">展开后读取记录，仅预览最近20条摘要。下载包含所有决策依据记录及其原有前后状态，便于核对实际路线与操作来源。</p>
+    <p id="ledgerStatus" role="status">尚未读取。</p>
+    <ol id="ledger"></ol>
+  </details>
+  <script src="evidence-rules.js?v=rules2"></script>
+  <script src="evidence-admin.js?v=rules2"></script>
+</body>
+</html>

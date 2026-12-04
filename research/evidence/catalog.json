@@ -219,7 +219,7 @@
       "sha256": "2b771034ebcdc9370912ea87c3ffbc699f14c0e371f59f3f4df75ccd62586886",
       "licenseUrl": "https://github.com/nasa/daidalus/blob/master/LICENSES/DAIDALUS-NOSA.pdf",
       "scope": "轨迹与单位转换/最近接近计算回归；非小型无人机实测，未移植其航空间隔参数",
-      "rawFile": "data/evidence/nasa-H0.xyz",
+      "rawFile": "research/evidence/nasa-H0.xyz",
       "records": 242
     },
     {
@@ -228,6 +228,22 @@
       "url": "https://airc.nist.gov/airmf-resources/airmf/5-sec-core/",
       "kind": "methodological-reference",
       "scope": "验证方法依据，不提供本项目安全阈值"
+    },
+    {
+      "id": "nasa-daidalus-method",
+      "title": "NASA DAIDALUS：相对运动、可配置告警与机动引导",
+      "url": "https://nasa.github.io/daidalus/",
+      "kind": "methodological-reference",
+      "scope": "参考当前双方状态、距离/时间阈值与运动假设的方法；未接入完整DAIDALUS，也不提供城市小型无人机通用阈值"
+    },
+    {
+      "id": "airlab-energy",
+      "title": "AirLab / Scientific Data：Matrice 100飞行与悬停能耗数据",
+      "url": "https://theairlab.org/energy-dataset/",
+      "datasetUrl": "https://doi.org/10.1184/R1/12683453",
+      "paperUrl": "https://doi.org/10.1038/s41597-021-00930-x",
+      "kind": "calibration-reference-not-imported",
+      "scope": "支持按机型、速度、高度、载荷和悬停条件建立能耗标定；原始测量未导入，未用于推导本项目能耗系数"
     }
   ],
   "environment": {
