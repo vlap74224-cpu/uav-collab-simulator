@@ -1,0 +1,44 @@
+{
+  "release": "evidence-20261204-v1",
+  "importedOn": "2026-12-04",
+  "source": "NASA DAIDALUS Scenarios/H0_0_120a.xyz",
+  "sourceGitBlob": "c867283f8e9ea71a0fc6e40c99eeff6e75f89a74",
+  "records": 242,
+  "kind": "official generated test fixture, NOT measured drone flights",
+  "environmentParts": 34,
+  "parameters": 17,
+  "activeIntegration": [
+    "Core work area and Sequence task points/landmarks read the imported environment database",
+    "N2/N4 configuration reads registry",
+    "N2/N4/N5 energy forecasts read registry",
+    "actual cockpit energy consumption reads registry",
+    "N2/N4 feasible candidate ranking calls registry engine",
+    "decision records capture parameter/source IDs, current inputs and model outputs",
+    "N4 candidate decisions retain independent sampled route replay when candidate available"
+  ],
+  "validation": [
+    "original NASA bytes checked against Git blob hash",
+    "three encounter instants compared with production N4 prediction",
+    "independent quarter-second route replay",
+    "registry sensitivity and invalid-data tests",
+    "15 presentation and 26 compact-presentation checks",
+    "13 continuous N2 scenarios",
+    "battery cruise/hover/climb/landing/pause checks"
+  ],
+  "history": "New decision evidence lives inside the existing local event records and follows the same export/clear controls. No past user records were uploaded or reclassified as training data.",
+  "aircraft": "generic, not selected",
+  "calibrated": false,
+  "notCompleted": [
+    "measured aircraft-specific energy data import and calibration",
+    "validated turning/braking capabilities",
+    "wind-response model",
+    "trained historical-case learning",
+    "real-aircraft safety certification"
+  ],
+  "ui": "Participant SAT layout and controls remain unchanged. Research backend adds an evidence library link.",
+  "browserVisualInspection": false,
+  "knownLegacyTestIssues": [
+    "test-core.cjs: stale N5 battery assertion also fails on pre-change core; all legacy validation outputs compared equal",
+    "test-resource-flight.cjs: existing VM fixture lacks recordsInvalidated; no production change made to satisfy it"
+  ]
+}

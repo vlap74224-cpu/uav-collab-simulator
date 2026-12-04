@@ -1,7 +1,7 @@
 (function(root){
 const C=typeof module!=='undefined'?require('./core.js'):root.UAV;
-const points=[{id:'home',name:'A · 起降区',point:[330,530]},{id:'lake',name:'B · 湖边巡检点',point:[350,330]},{id:'north',name:'C · 东北建筑群入口',point:[1150,180]},{id:'building',name:'D · 建筑巡检点',point:[618,816]},{id:'east',name:'E · 公园内着陆点',point:[290,470]}];
-const landmarks=[
+const points=root.UAVEvidence?.db.environment.taskPoints||[{id:'home',name:'A · 起降区',point:[330,530]},{id:'lake',name:'B · 湖边巡检点',point:[350,330]},{id:'north',name:'C · 东北建筑群入口',point:[1150,180]},{id:'building',name:'D · 建筑巡检点',point:[618,816]},{id:'east',name:'E · 公园内着陆点',point:[290,470]}];
+const landmarks=root.UAVEvidence?.db.environment.landmarks||[
  {id:'oriental-pearl',name:'东方明珠广播电视塔',shortName:'东方明珠',point:[-117,170],height:468,tier:1},
  {id:'aurora',name:'震旦国际大楼',shortName:'震旦大厦',point:[-228.5,748.9],height:128,tier:1},
  {id:'mirae-asset',name:'未来资产大厦',shortName:'未来资产大厦',point:[-163,682.8],height:138,tier:1},

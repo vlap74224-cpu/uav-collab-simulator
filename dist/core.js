@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
 const base=[[130,525],[225,325],[455,175],[730,220],[670,520],[130,525]];
-const workArea={minX:-345,maxX:1245,minY:-295,maxY:955};
+const workArea=root.UAVEvidence?.db.environment.bounds||{minX:-345,maxX:1245,minY:-295,maxY:955};
 const clone=x=>JSON.parse(JSON.stringify(x));
 const scenarios=[
 {id:'N1',name:'航迹跟随',subtitle:'常规巡检 · 航点复核',event:'正常前往 WP 01，既定航迹等待复核。',title:'保持既定航迹，继续巡检',summary:'依次经过四个巡检航点后返回起降区。请复核路线并决定是否继续。',goal:'完成园区四点巡检并返回起降区',reason:'当前情境未设置新增障碍或交通冲突；既定路线覆盖全部巡检点，保持路线可避免额外绕行。',limits:'场景采用静态地形与恒定风假设；未纳入真实定位误差估计。',history:'无既往执行样本；不提供历史成功率。',error:'未建立校准的出错概率模型。',route:base,alternative:[[130,525],[200,290],[455,150],[765,235],[670,520],[130,525]],battery:82},

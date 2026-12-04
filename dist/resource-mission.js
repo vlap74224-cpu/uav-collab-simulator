@@ -1,7 +1,7 @@
 (function(root){
 'use strict';const C=typeof module!=='undefined'?require('./core.js'):root.UAV,F=typeof module!=='undefined'?require('./flight-controls.js'):root.FlightControls;
-const revision='n5-p4-enroute-v4',reserve=15;
-const cost=(route,speed,extraFlightRate=0)=>C.length(route)*.0016+C.length(route)/speed*(.001+Math.max(0,extraFlightRate));
+const revision='n5-p4-enroute-v4',reserve=root.UAVEvidence?.parameters('resource').reservePercent??15;
+const cost=(route,speed,extraFlightRate=0)=>root.UAVEvidence?.energy(C.length(route),C.length(route)/speed,Math.max(0,extraFlightRate))??(C.length(route)*.0016+C.length(route)/speed*(.001+Math.max(0,extraFlightRate)));
 function forecast(route,battery,speed,altitude,landingTarget,{extraFlightRate=0}={}){
  if(!route?.length||route.length<2||!Number.isFinite(battery)||!Number.isFinite(speed)||speed<=0)return {reason:'缺少有效路线、速度或电量'};
  const landing=descent(altitude,landingTarget),distance=C.length(route),cruiseSeconds=distance/speed,arrivalBattery=battery-cost(route,speed,extraFlightRate);

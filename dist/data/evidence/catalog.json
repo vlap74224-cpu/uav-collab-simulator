@@ -1,0 +1,2884 @@
+{
+  "version": "evidence-20261204-v1",
+  "aircraft": {
+    "id": "generic-unselected",
+    "calibrated": false,
+    "missing": [
+      "指定机型",
+      "实测能耗标定",
+      "制动与转弯能力标定",
+      "定位误差",
+      "风况响应"
+    ]
+  },
+  "profiles": {
+    "energy": {
+      "distanceRate": 0.0016,
+      "hoverRate": 0.001
+    },
+    "n2": {
+      "decisionSeconds": 15,
+      "planningSeconds": 8,
+      "maneuverSeconds": 6,
+      "marginMeters": 35,
+      "deceleration": 5,
+      "acceleration": 4,
+      "buildingClearance": 21.8
+    },
+    "n4": {
+      "decisionSeconds": 15,
+      "horizon": 90,
+      "threshold": 40,
+      "planningClearance": 44,
+      "buildingClearance": 21.8,
+      "planningSeconds": 6,
+      "maneuverSeconds": 8
+    },
+    "resource": {
+      "reservePercent": 15
+    }
+  },
+  "parameters": [
+    {
+      "id": "energy.distanceRate",
+      "value": 0.0016,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "percentage-point/m"
+    },
+    {
+      "id": "energy.hoverRate",
+      "value": 0.001,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "percentage-point/s"
+    },
+    {
+      "id": "n2.decisionSeconds",
+      "value": 15,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "s"
+    },
+    {
+      "id": "n2.planningSeconds",
+      "value": 8,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "s"
+    },
+    {
+      "id": "n2.maneuverSeconds",
+      "value": 6,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "s"
+    },
+    {
+      "id": "n2.marginMeters",
+      "value": 35,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "m"
+    },
+    {
+      "id": "n2.deceleration",
+      "value": 5,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "m/s2"
+    },
+    {
+      "id": "n2.acceleration",
+      "value": 4,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "m/s2"
+    },
+    {
+      "id": "n2.buildingClearance",
+      "value": 21.8,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "m"
+    },
+    {
+      "id": "n4.decisionSeconds",
+      "value": 15,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "s"
+    },
+    {
+      "id": "n4.horizon",
+      "value": 90,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "s"
+    },
+    {
+      "id": "n4.threshold",
+      "value": 40,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "m"
+    },
+    {
+      "id": "n4.planningClearance",
+      "value": 44,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "m"
+    },
+    {
+      "id": "n4.buildingClearance",
+      "value": 21.8,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "m"
+    },
+    {
+      "id": "n4.planningSeconds",
+      "value": 6,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "s"
+    },
+    {
+      "id": "n4.maneuverSeconds",
+      "value": 8,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "s"
+    },
+    {
+      "id": "resource.reservePercent",
+      "value": 15,
+      "sourceId": "project-configuration",
+      "status": "research-assumption",
+      "unit": "%"
+    }
+  ],
+  "sources": [
+    {
+      "id": "project-configuration",
+      "title": "现有实验配置",
+      "kind": "research-configuration",
+      "calibrated": false,
+      "scope": "保留原条件，未声称来自机型手册或真实飞行标定"
+    },
+    {
+      "id": "project-scene",
+      "title": "现有陆家嘴场景模型与任务配置",
+      "kind": "project-scene",
+      "scope": "用户提供的裁剪模型；树林和缓坡为补建，不是测绘认证地图",
+      "files": [
+        "lujiazui-0.glb",
+        "lujiazui-1.glb",
+        "lujiazui-2.glb",
+        "lujiazui-3.glb",
+        "lujiazui-4.glb",
+        "lujiazui-5.glb",
+        "lujiazui-6.glb",
+        "lujiazui-7.glb",
+        "lujiazui-8.glb",
+        "lujiazui-9.glb",
+        "lujiazui-10.glb",
+        "lujiazui-11.glb",
+        "lujiazui-12.glb",
+        "lujiazui-13.glb",
+        "lujiazui-14.glb",
+        "lujiazui-15.glb",
+        "lujiazui-16.glb",
+        "lujiazui-17.glb",
+        "lujiazui-18.glb",
+        "lujiazui-19.glb",
+        "lujiazui-20.glb",
+        "lujiazui-21.glb",
+        "lujiazui-22.glb",
+        "lujiazui-23.glb",
+        "lujiazui-24.glb",
+        "lujiazui-25.glb",
+        "lujiazui-26.glb",
+        "lujiazui-27.glb",
+        "lujiazui-28.glb",
+        "lujiazui-29.glb",
+        "lujiazui-30.glb",
+        "lujiazui-31.glb",
+        "lujiazui-32.glb",
+        "lujiazui-33.glb"
+      ],
+      "manifestSha256": "a876306b0fdbb0c45a93958109b211c6a123337f216b7685f0192ee363d8a10c"
+    },
+    {
+      "id": "nasa-H0",
+      "title": "NASA DAIDALUS H0 官方生成测试轨迹",
+      "kind": "official-generated-test-fixture",
+      "url": "https://github.com/nasa/daidalus/blob/master/Scenarios/H0_0_120a.xyz",
+      "blobSha": "c867283f8e9ea71a0fc6e40c99eeff6e75f89a74",
+      "sha256": "2b771034ebcdc9370912ea87c3ffbc699f14c0e371f59f3f4df75ccd62586886",
+      "licenseUrl": "https://github.com/nasa/daidalus/blob/master/LICENSES/DAIDALUS-NOSA.pdf",
+      "scope": "轨迹与单位转换/最近接近计算回归；非小型无人机实测，未移植其航空间隔参数",
+      "rawFile": "data/evidence/nasa-H0.xyz",
+      "records": 242
+    },
+    {
+      "id": "nist-validation",
+      "title": "NIST AI RMF：独立验证与基准",
+      "url": "https://airc.nist.gov/airmf-resources/airmf/5-sec-core/",
+      "kind": "methodological-reference",
+      "scope": "验证方法依据，不提供本项目安全阈值"
+    }
+  ],
+  "environment": {
+    "coordinates": "任务x向东、y向南、altitude向上；米",
+    "bounds": {
+      "minX": -345,
+      "maxX": 1245,
+      "minY": -295,
+      "maxY": 955
+    },
+    "landmarks": [
+      {
+        "id": "oriental-pearl",
+        "name": "东方明珠广播电视塔",
+        "shortName": "东方明珠",
+        "point": [
+          -117,
+          170
+        ],
+        "height": 468,
+        "tier": 1
+      },
+      {
+        "id": "aurora",
+        "name": "震旦国际大楼",
+        "shortName": "震旦大厦",
+        "point": [
+          -228.5,
+          748.9
+        ],
+        "height": 128,
+        "tier": 1
+      },
+      {
+        "id": "mirae-asset",
+        "name": "未来资产大厦",
+        "shortName": "未来资产大厦",
+        "point": [
+          -163,
+          682.8
+        ],
+        "height": 138,
+        "tier": 1
+      },
+      {
+        "id": "pudong-shangrila",
+        "name": "浦东香格里拉酒店",
+        "shortName": "香格里拉酒店",
+        "point": [
+          -225,
+          595
+        ],
+        "height": 151,
+        "tier": 1
+      },
+      {
+        "id": "jin-mao",
+        "name": "金茂大厦",
+        "shortName": "金茂大厦",
+        "point": [
+          346,
+          750
+        ],
+        "height": 421,
+        "tier": 1
+      },
+      {
+        "id": "swfc",
+        "name": "上海环球金融中心",
+        "shortName": "环球金融中心",
+        "point": [
+          493,
+          840
+        ],
+        "height": 492,
+        "tier": 1
+      },
+      {
+        "id": "golden-landmark",
+        "name": "上海黄金置地大厦",
+        "shortName": "黄金置地大厦",
+        "point": [
+          405.7,
+          155.7
+        ],
+        "height": 180,
+        "tier": 2
+      },
+      {
+        "id": "hsbc",
+        "name": "汇丰银行大楼",
+        "shortName": "汇丰银行",
+        "point": [
+          557.8,
+          199.7
+        ],
+        "height": 160,
+        "tier": 2
+      },
+      {
+        "id": "huaneng-united",
+        "name": "华能联合大厦",
+        "shortName": "华能联合大厦",
+        "point": [
+          617.1,
+          328
+        ],
+        "height": 171,
+        "tier": 2
+      },
+      {
+        "id": "huaxia-bank",
+        "name": "华夏银行大厦",
+        "shortName": "华夏银行",
+        "point": [
+          692.6,
+          263.5
+        ],
+        "height": 131,
+        "tier": 2
+      },
+      {
+        "id": "times-finance",
+        "name": "时代金融中心",
+        "shortName": "时代金融",
+        "point": [
+          508,
+          81.6
+        ],
+        "height": 170,
+        "tier": 2
+      },
+      {
+        "id": "yincheng-10",
+        "name": "银城中路十号大厦",
+        "shortName": "银城中路10号",
+        "point": [
+          603.2,
+          32.4
+        ],
+        "height": 160,
+        "tier": 2
+      },
+      {
+        "id": "cmg-tower",
+        "name": "招商局大厦",
+        "shortName": "招商局大厦",
+        "point": [
+          696,
+          516.8
+        ],
+        "height": 173,
+        "tier": 2
+      },
+      {
+        "id": "new-shanghai-international",
+        "name": "新上海国际大厦",
+        "shortName": "新上海国际",
+        "point": [
+          750.8,
+          372.8
+        ],
+        "height": 128,
+        "tier": 2
+      },
+      {
+        "id": "shanghai-information",
+        "name": "上海信息大楼",
+        "shortName": "上海信息大楼",
+        "point": [
+          822.7,
+          764
+        ],
+        "height": 147,
+        "tier": 2
+      }
+    ],
+    "taskPoints": [
+      {
+        "id": "home",
+        "name": "A · 起降区",
+        "point": [
+          330,
+          530
+        ]
+      },
+      {
+        "id": "lake",
+        "name": "B · 湖边巡检点",
+        "point": [
+          350,
+          330
+        ]
+      },
+      {
+        "id": "north",
+        "name": "C · 东北建筑群入口",
+        "point": [
+          1150,
+          180
+        ]
+      },
+      {
+        "id": "building",
+        "name": "D · 建筑巡检点",
+        "point": [
+          618,
+          816
+        ]
+      },
+      {
+        "id": "east",
+        "name": "E · 公园内着陆点",
+        "point": [
+          290,
+          470
+        ]
+      }
+    ],
+    "dynamicZone": "以本次事件记录中的实际边界为准",
+    "landing": "按运行时真实网格着陆面检查"
+  },
+  "trafficReference": {
+    "sourceId": "nasa-H0",
+    "conversion": "nmi*1852; ft*.3048; knot*1852/3600; fpm*.3048/60; heading clockwise from north; y=-north",
+    "rows": [
+      {
+        "id": "Ownship",
+        "time": 0,
+        "x": -6173.332716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 0,
+        "x": 9260,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 1,
+        "x": -6111.599999999999,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 1,
+        "x": 9167.4,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 2,
+        "x": -6049.867284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 2,
+        "x": 9074.800000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 3,
+        "x": -5988.132716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 3,
+        "x": 8982.199999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 4,
+        "x": -5926.400000000001,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 4,
+        "x": 8889.6,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 5,
+        "x": -5864.667284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 5,
+        "x": 8797,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 6,
+        "x": -5802.932716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 6,
+        "x": 8704.4,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 7,
+        "x": -5741.2,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 7,
+        "x": 8611.800000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 8,
+        "x": -5679.467283999999,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 8,
+        "x": 8519.199999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 9,
+        "x": -5617.7327159999995,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 9,
+        "x": 8426.6,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 10,
+        "x": -5556,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 10,
+        "x": 8334,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 11,
+        "x": -5494.2672840000005,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 11,
+        "x": 8241.4,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 12,
+        "x": -5432.532716000001,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 12,
+        "x": 8148.800000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 13,
+        "x": -5370.8,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 13,
+        "x": 8056.199999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 14,
+        "x": -5309.067284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 14,
+        "x": 7963.599999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 15,
+        "x": -5247.332716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 15,
+        "x": 7871,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 16,
+        "x": -5185.599999999999,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 16,
+        "x": 7778.400000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 17,
+        "x": -5123.867284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 17,
+        "x": 7685.800000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 18,
+        "x": -5062.132716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 18,
+        "x": 7593.199999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 19,
+        "x": -5000.400000000001,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 19,
+        "x": 7500.599999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 20,
+        "x": -4938.667284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 20,
+        "x": 7408,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 21,
+        "x": -4876.932716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 21,
+        "x": 7315.400000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 22,
+        "x": -4815.2,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 22,
+        "x": 7222.8,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 23,
+        "x": -4753.467283999999,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 23,
+        "x": 7130.2,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 24,
+        "x": -4691.7327159999995,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 24,
+        "x": 7037.599999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 25,
+        "x": -4630,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 25,
+        "x": 6945,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 26,
+        "x": -4568.2672840000005,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 26,
+        "x": 6852.400000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 27,
+        "x": -4506.532716000001,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 27,
+        "x": 6759.8,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 28,
+        "x": -4444.8,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 28,
+        "x": 6667.2,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 29,
+        "x": -4383.067284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 29,
+        "x": 6574.599999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 30,
+        "x": -4321.332716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 30,
+        "x": 6482,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 31,
+        "x": -4259.599999999999,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 31,
+        "x": 6389.400000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 32,
+        "x": -4197.867284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 32,
+        "x": 6296.8,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 33,
+        "x": -4136.132716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 33,
+        "x": 6204.2,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 34,
+        "x": -4074.4000000000005,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 34,
+        "x": 6111.599999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 35,
+        "x": -4012.6672839999997,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 35,
+        "x": 6019,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 36,
+        "x": -3950.932716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 36,
+        "x": 5926.400000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 37,
+        "x": -3889.2000000000003,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 37,
+        "x": 5833.8,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 38,
+        "x": -3827.467284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 38,
+        "x": 5741.2,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 39,
+        "x": -3765.7327159999995,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 39,
+        "x": 5648.599999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 40,
+        "x": -3704,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 40,
+        "x": 5556,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 41,
+        "x": -3642.267284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 41,
+        "x": 5463.400000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 42,
+        "x": -3580.532716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 42,
+        "x": 5370.8,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 43,
+        "x": -3518.7999999999997,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 43,
+        "x": 5278.2,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 44,
+        "x": -3457.067284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 44,
+        "x": 5185.599999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 45,
+        "x": -3395.3327160000003,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 45,
+        "x": 5093,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 46,
+        "x": -3333.6,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 46,
+        "x": 5000.400000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 47,
+        "x": -3271.867284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 47,
+        "x": 4907.8,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 48,
+        "x": -3210.132716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 48,
+        "x": 4815.2,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 49,
+        "x": -3148.4,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 49,
+        "x": 4722.599999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 50,
+        "x": -3086.6672839999997,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 50,
+        "x": 4630,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 51,
+        "x": -3024.932716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 51,
+        "x": 4537.400000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 52,
+        "x": -2963.2000000000003,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 52,
+        "x": 4444.8,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 53,
+        "x": -2901.467284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 53,
+        "x": 4352.2,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 54,
+        "x": -2839.732716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 54,
+        "x": 4259.599999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 55,
+        "x": -2778,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 55,
+        "x": 4167,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 56,
+        "x": -2716.267284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 56,
+        "x": 4074.4000000000005,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 57,
+        "x": -2654.532716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 57,
+        "x": 3981.7999999999997,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 58,
+        "x": -2592.7999999999997,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 58,
+        "x": 3889.2000000000003,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 59,
+        "x": -2531.067284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 59,
+        "x": 3796.5999999999995,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 60,
+        "x": -2469.3327160000003,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 60,
+        "x": 3704,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 61,
+        "x": -2407.6,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 61,
+        "x": 3611.4,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 62,
+        "x": -2345.867284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 62,
+        "x": 3518.7999999999997,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 63,
+        "x": -2284.132716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 63,
+        "x": 3426.2000000000003,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 64,
+        "x": -2222.4,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 64,
+        "x": 3333.6,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 65,
+        "x": -2160.6672839999997,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 65,
+        "x": 3241,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 66,
+        "x": -2098.932716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 66,
+        "x": 3148.4,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 67,
+        "x": -2037.2000000000003,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 67,
+        "x": 3055.7999999999997,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 68,
+        "x": -1975.467284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 68,
+        "x": 2963.2000000000003,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 69,
+        "x": -1913.7327160000002,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 69,
+        "x": 2870.6,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 70,
+        "x": -1852,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 70,
+        "x": 2778,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 71,
+        "x": -1790.267284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 71,
+        "x": 2685.4,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 72,
+        "x": -1728.532716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 72,
+        "x": 2592.7999999999997,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 73,
+        "x": -1666.8,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 73,
+        "x": 2500.2000000000003,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 74,
+        "x": -1605.067284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 74,
+        "x": 2407.6,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 75,
+        "x": -1543.332716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 75,
+        "x": 2315,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 76,
+        "x": -1481.6000000000001,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 76,
+        "x": 2222.4,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 77,
+        "x": -1419.867284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 77,
+        "x": 2129.7999999999997,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 78,
+        "x": -1358.132716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 78,
+        "x": 2037.2000000000003,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 79,
+        "x": -1296.3999999999999,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 79,
+        "x": 1944.6000000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 80,
+        "x": -1234.667284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 80,
+        "x": 1852,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 81,
+        "x": -1172.932716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 81,
+        "x": 1759.3999999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 82,
+        "x": -1111.2,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 82,
+        "x": 1666.8,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 83,
+        "x": -1049.467284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 83,
+        "x": 1574.2,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 84,
+        "x": -987.7327159999999,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 84,
+        "x": 1481.6000000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 85,
+        "x": -926,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 85,
+        "x": 1389,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 86,
+        "x": -864.267284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 86,
+        "x": 1296.3999999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 87,
+        "x": -802.532716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 87,
+        "x": 1203.8,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 88,
+        "x": -740.8000000000001,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 88,
+        "x": 1111.2,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 89,
+        "x": -679.0672840000001,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 89,
+        "x": 1018.6000000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 90,
+        "x": -617.332716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 90,
+        "x": 926,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 91,
+        "x": -555.6,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 91,
+        "x": 833.4,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 92,
+        "x": -493.867284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 92,
+        "x": 740.8000000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 93,
+        "x": -432.132716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 93,
+        "x": 648.1999999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 94,
+        "x": -370.40000000000003,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 94,
+        "x": 555.6,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 95,
+        "x": -308.667284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 95,
+        "x": 463,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 96,
+        "x": -246.932716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 96,
+        "x": 370.40000000000003,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 97,
+        "x": -185.20000000000002,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 97,
+        "x": 277.8,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 98,
+        "x": -123.467284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 98,
+        "x": 185.20000000000002,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 99,
+        "x": -61.732716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 99,
+        "x": 92.60000000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 100,
+        "x": 0,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 100,
+        "x": 0,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 101,
+        "x": 61.732716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 101,
+        "x": -92.60000000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 102,
+        "x": 123.467284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 102,
+        "x": -185.20000000000002,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 103,
+        "x": 185.20000000000002,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 103,
+        "x": -277.8,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 104,
+        "x": 246.932716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 104,
+        "x": -370.40000000000003,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 105,
+        "x": 308.667284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 105,
+        "x": -463,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 106,
+        "x": 370.40000000000003,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 106,
+        "x": -555.6,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 107,
+        "x": 432.132716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 107,
+        "x": -648.1999999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 108,
+        "x": 493.867284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 108,
+        "x": -740.8000000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 109,
+        "x": 555.6,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 109,
+        "x": -833.4,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 110,
+        "x": 617.332716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 110,
+        "x": -926,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 111,
+        "x": 679.0672840000001,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 111,
+        "x": -1018.6000000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 112,
+        "x": 740.8000000000001,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 112,
+        "x": -1111.2,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 113,
+        "x": 802.532716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 113,
+        "x": -1203.8,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 114,
+        "x": 864.267284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 114,
+        "x": -1296.3999999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 115,
+        "x": 926,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 115,
+        "x": -1389,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 116,
+        "x": 987.7327159999999,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 116,
+        "x": -1481.6000000000001,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 117,
+        "x": 1049.467284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 117,
+        "x": -1574.2,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 118,
+        "x": 1111.2,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 118,
+        "x": -1666.8,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 119,
+        "x": 1172.932716,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 119,
+        "x": -1759.3999999999999,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      },
+      {
+        "id": "Ownship",
+        "time": 120,
+        "x": 1234.667284,
+        "y": 0,
+        "altitude": 4572,
+        "vx": 61.733333333333334,
+        "vy": -3.7800764533681634e-15,
+        "vz": 0
+      },
+      {
+        "id": "Intruder",
+        "time": 120,
+        "x": -1852,
+        "y": -926,
+        "altitude": 4572,
+        "vx": -92.6,
+        "vy": 1.7010344040156734e-14,
+        "vz": 0
+      }
+    ]
+  },
+  "limitations": [
+    "尚无实测能耗数据库导入，不将既有百分比系数称为经验标定结果",
+    "尚无历史成功率样本，不输出成功概率",
+    "官方轨迹用于回归检查，不等同于运行NASA DAIDALUS完整算法或证明现实飞行安全"
+  ]
+}

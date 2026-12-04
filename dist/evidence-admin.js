@@ -1,0 +1,10 @@
+(function(){'use strict';const e=window.UAVEvidence,d=e.db,$=id=>document.getElementById(id),text=(tag,value)=>{const x=document.createElement(tag);x.textContent=value;return x;};
+ $('status').textContent=d.version+' · 官方测试轨迹 '+d.trafficReference.rows.length+'条 · 场景模型 '+d.sources.find(x=>x.id==='project-scene').files.length+'片';
+ for(const source of d.sources){const row=document.createElement('tr'),cell=document.createElement('td');if(source.url){const a=text('a',source.title);a.href=source.url;a.target='_blank';a.rel='noopener';cell.append(a);}else cell.textContent=source.title;row.append(cell,text('td',source.kind+'；'+source.scope));$('sources').append(row);}
+ for(const p of d.parameters){const row=document.createElement('tr');row.append(text('td',p.id),text('td',p.value+' '+p.unit),text('td','研究参数 · 未标定（'+p.sourceId+'）'));$('parameters').append(row);}
+ function records(){try{const payload=JSON.parse(localStorage.getItem('uav-collab-v1')||'null'),control=JSON.parse(localStorage.getItem('uav-record-control-v1')||'null');if(control&&(control.phase!=='ready'||payload?.recordGeneration!==control.generation))return[];return(payload?.records||[]).filter(r=>r.decisionEvidence).map(r=>({id:r.id,sessionId:r.sessionId,trialId:r.trialId,node:r.node,type:r.type,evidence:r.decisionEvidence}));}catch{return[];}}
+ function paint(){const rows=records();$('ledger').textContent=rows.length?JSON.stringify(rows,null,2):'暂无本浏览器决策依据记录。请先在新版飞行界面完成一次事件操作。';}paint();window.addEventListener('storage',paint);
+ $('environment').textContent=JSON.stringify(d.environment,null,2);
+ function download(name,value){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ $('download').onclick=()=>download('uav-evidence-database.json',d);$('records').onclick=()=>download('uav-decision-evidence.json',{version:d.version,records:records()});$('verify').onclick=()=>{const r=e.referenceCheck();$('result').textContent=(r.passed?'通过':'未通过')+'：'+r.checks.length+'个时刻的匀速最近接近预测与官方离散轨迹核对；这不是完整DAIDALUS算法认证或实飞验证。';};
+})();

@@ -2,7 +2,7 @@
 'use strict';
 const C=typeof module!=='undefined'?require('./core.js'):root.UAV;
 const defaults={decisionSeconds:15,planningSeconds:8,maneuverSeconds:6,marginMeters:35,deceleration:5,acceleration:4,buildingClearance:21.8};
-function config(values={}){return {...defaults,...values,decisionSeconds:Math.max(5,Math.min(60,Number(values.decisionSeconds)||15))};}
+function config(values={}){return {...defaults,...root.UAVEvidence?.parameters('n2'),...values,decisionSeconds:Math.max(5,Math.min(60,Number(values.decisionSeconds)||root.UAVEvidence?.parameters('n2').decisionSeconds||15))};}
 function cut(route,from,to=C.length(route)){
  const total=C.length(route),a=Math.max(0,Math.min(total,from)),b=Math.max(a,Math.min(total,to)),start=C.sample(route,total?a/total:0),end=C.sample(route,total?b/total:0),result=[[start.x,start.y]];let distance=0;
  for(let i=1;i<route.length;i++){distance+=Math.hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1]);if(distance>a+.001&&distance<b-.001)result.push(route[i].slice());}
@@ -15,7 +15,7 @@ function rebase(route,point){if(!route?.length)return null;const near=C.nearestP
 function side(route,zone){const p=C.nearestPointOnRoute(route,[zone.x,zone.y])?.point;if(!p)return '';const dx=p[0]-zone.x,dy=p[1]-zone.y;return (Math.abs(dx)>.35*Math.abs(dy)?dx>0?'东':'西':'')+(Math.abs(dy)>.35*Math.abs(dx)?dy>0?'南':'北':'')+'侧';}
 function forecast(route,battery,speed,initialSpeed=speed,acceleration=4){if(!route||route.length<2)return {reason:'缺少可接入的路线'};if(!(speed>0)&&speed!==0)return {reason:'缺少计划速度'};if(!(speed>0))return {reason:'计划速度须大于零'};const distance=C.length(route),u=Math.max(0,initialSpeed),a=Math.max(.1,acceleration),ramp=Math.abs(speed-u)/a,rampDistance=(u+speed)*ramp/2;let seconds;
  if(distance>=rampDistance)seconds=ramp+(distance-rampDistance)/speed;else if(speed>=u)seconds=(Math.sqrt(u*u+2*a*distance)-u)/a;else seconds=(u-Math.sqrt(Math.max(0,u*u-2*a*distance)))/a;
- return {distance,seconds,endBattery:Number.isFinite(battery)?battery-distance*.0016-seconds*.001:null,speed,initialSpeed:u};
+ return {distance,seconds,endBattery:Number.isFinite(battery)?battery-(root.UAVEvidence?.energy(distance,seconds)??(distance*.0016+seconds*.001)):null,speed,initialSpeed:u};
 }
 function windowFor({distance,speed,rate,seconds,options}){const o=config(options),v=Math.max(0,speed),r=Math.max(1,rate),usable=Math.max(0,distance-o.marginMeters),wall=Math.max(0,seconds);return {required:v*r*wall+v*v/(2*o.deceleration)+v*o.maneuverSeconds+o.marginMeters,available:distance,targetSpeed:Math.max(0,Math.min(v,usable/(r*wall+o.maneuverSeconds+v/(2*o.deceleration)))),rate:r,seconds:wall};}
 function motion({speed,previousSpeed,dt,available,targetSpeed,options}){const o=config(options),u=Math.max(0,previousSpeed??speed),target=Math.max(0,Math.min(speed,targetSpeed??speed)),v=u<target?Math.min(target,u+o.acceleration*dt):Math.max(target,u-o.deceleration*dt);let distance=(u+v)*dt/2;
