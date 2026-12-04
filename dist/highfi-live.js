@@ -102,8 +102,8 @@
   else if(model.showCandidate){const stops=detourStops(m).filter(x=>!m.destination?.point||Math.hypot(x.point[0]-m.destination.point[0],x.point[1]-m.destination.point[1])>.5);out.flow=[{id:'origin',label:'当前位置',state:'current'},...stops.map((p,i)=>({id:'via-'+i,label:p.name,state:'pending'})),{id:'destination',label:cleanName(m.destination?.name),state:'pending'}];}
   const blockedFree=free&&(s.freePlanning||s.freeViaDragging||s.freeDestinationDragging||s.freeRouteUpdate?.phase==='planning'||s.freeRouteUpdate?.phase==='failed'||!s.freePanelCheck?.ready);
   if(reason||m.id==='N1'){
-   const c=free?s.freePanelCheck:m.id==='N4'&&(s.n4Detected||s.conflictAlert)?live.check:m.id==='N2'&&(s.noFlyVisible||s.noFlyDetected)?live.draftCheck||s.noFlyPostCheck||m.n2ExecutionCheck||m.n2Plan?.check:null,p=m.id==='N1'?e.leg:e.A||e.leg,g=p?.geometry;
-   const min=free?c?.minimum:finite(c?.min)?c.min:g?.status==='done'?g.min:null,threshold=free?c?.threshold:c?ctx.buildingThreshold??p?.threshold??e.threshold:p?.threshold??e.threshold??ctx.buildingThreshold;
+   const c=free?s.freePanelCheck:m.id==='N4'&&(s.n4Detected||s.conflictAlert)?live.check:m.id==='N2'&&(s.noFlyVisible||s.noFlyDetected)?live.draftCheck||live.spatialCheck||s.noFlyPostCheck||m.n2ExecutionCheck||m.n2Plan?.check:null,p=m.id==='N1'?e.leg:e.A||e.leg,g=p?.geometry;
+   const min=free?c?.minimum:finite(c?.min)?c.min:g?.status==='done'?g.min:null,threshold=free?c?.threshold:c?c.threshold??ctx.buildingThreshold??p?.threshold??e.threshold:p?.threshold??e.threshold??ctx.buildingThreshold;
    let state=free?c?.phase||'idle':c?c.pending?'checking':c.valid?'ready':'blocked':g?.status==='pending'?'checking':p?.feasible===true?'ready':g?.status==='done'?'blocked':'unavailable';
    if(s.freePlanning||s.freeViaDragging||s.freeDestinationDragging)state='planning';
    if(m.id==='N4'&&model.warning&&(s.n4Planning||!live.selected))state='checking';
@@ -196,7 +196,7 @@
  function paintVisual(doc,visual,ctx){
   const s=ctx.state||{},check=visual.check,f=visual.forecast,ws=doc.getElementById('hfWorkspaceSummary'),workspace=!!s.freeMapWorkspace;
   if(ws){ws.hidden=!workspace;const form=doc.getElementById('freeDestinationForm');if(workspace&&form.parentElement===ws.parentElement&&form.nextElementSibling!==ws)form.after(ws);setText(ws.querySelector('.hf-workspace-title'),visual.title);setText(ws.querySelector('.hf-workspace-state'),visual.action);paintFlow(doc,ws.querySelector('.hf-workspace-flow'),visual.flow);}
-  const badge=doc.getElementById('highfiEvidence'),wc=doc.getElementById('hfWorkspaceCheck');badge.hidden=!check;if(wc)wc.hidden=!check;
+  const badge=doc.getElementById('highfiEvidence'),wc=doc.getElementById('hfWorkspaceCheck');badge.hidden=!check||ctx.mission?.id==='N2'&&!workspace;if(wc)wc.hidden=!check;
   if(check){const label=(check.interpret===false?'':check.state==='ready'?'✓ ':check.state==='blocked'?'! ':'◌ ')+(check.reason||check.label),value=finite(check.minimum)&&finite(check.threshold)?'最小间隔 '+fmt(check.minimum)+'m'+(check.interpret===false?'｜参考 ':' ≥ ')+fmt(check.threshold)+'m':check.label;
    badge.dataset.state=check.state;setText(doc.getElementById('hfCheckState'),check.scope+' · '+label);setText(doc.getElementById('hfClearanceValue'),value.replace(' ≥ ',check.minimum<check.threshold?' < ':' ≥ '));
    const gauge=doc.getElementById('hfClearanceGauge');gauge.hidden=!finite(check.minimum)||!finite(check.threshold);if(!gauge.hidden){const max=Math.max(check.minimum,check.threshold)*1.2;gauge.style.setProperty('--hf-gauge-value',Math.min(100,check.minimum/max*100)+'%');gauge.style.setProperty('--hf-gauge-threshold',check.threshold/max*100+'%');}
@@ -222,6 +222,19 @@
  }
  function snapshot(){return current?{...current,displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
  function routeOverlay(){if(!context||!current)return null;const s=context.state,m=context.mission;if(!m)return null;const pending=['choice','planning','editing'].includes(current.phase);return {route:context.draft?.route||(pending?(current.showCandidate?m.candidateRoute:null):s.route),altitude:context.draft?.altitude??s.altitude,pending:pending&&!context.draft,progress:pending||context.draft?0:s.progress,visible:!terminal(s)};}
+ function spatialClearance(ctx){
+  const s=ctx.state||{},m=ctx.mission||{},reason=(ctx.mode||'l123')!=='l1';
+  if(m.id==='N1'){const g=ctx.evidence?.leg?.geometry;return g?.status==='done'&&g.measurement?{...g.measurement,minimum:g.min,threshold:ctx.evidence.leg.threshold,interpret:reason}:null;}
+  if(m.id!=='N2'||!reason||terminal(s)||s.status==='editing'||s.freeMapWorkspace||s.noFlyPlanning||s.noFlyPlanError||['rejected','blocked'].includes(s.noFlyDecision?.status))return null;
+  const c=ctx.live?.spatialCheck,valid=p=>p&&[p.x,p.y,p.altitude].every(finite);
+  if(!c?.valid||!finite(c.min)||!finite(c.threshold)||!valid(c.measurement?.from)||!valid(c.measurement?.to)||!valid(c.samplePosition)||!finite(c.altitude)||Math.abs(c.altitude-s.altitude)>.01)return null;
+  const pending=['detected','proposal','rejected'].includes(s.flightEvent?.phase),route=pending?m.candidateRoute:tailRoute(ctx);
+  if(!Array.isArray(route)||route.length<2||!Array.isArray(c.route)||c.route.length<route.length)return null;
+  const distance=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],d=dx*dx+dy*dy,t=d?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/d)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);},offset=c.route.length-route.length;
+  if(!route.slice(1).every((p,i)=>Math.hypot(p[0]-c.route[offset+i+1][0],p[1]-c.route[offset+i+1][1])<.02)||distance(route[0],c.route[offset],c.route[offset+1])>=.02||!route.slice(1).some((p,i)=>distance([c.samplePosition.x,c.samplePosition.y],route[i],p)<.02))return null;
+  const a=c.measurement.from,b=c.measurement.to;if(Math.abs(Math.hypot(a.x-b.x,a.y-b.y,a.altitude-b.altitude)-c.min)>.02)return null;
+  return {...c.measurement,minimum:c.min,threshold:c.threshold,interpret:true,surface:c.surface||null,entityId:c.entityId,entityType:c.entityType,entityName:c.entityName,scope:'剩余航线采样',routeSegment:Number.isInteger(c.routeSegment)?Math.max(1,c.routeSegment-offset):null,checkedAt:c.checkedAt,planVersion:s.planVersion||0,samplePosition:c.samplePosition};
+ }
  function sceneOverlay(){
   if(!context||!current)return null;const s=context.state,m=context.mission;if(!m)return null;const ctx=context,mode=ctx.mode||'l123',altitude=ctx.draft?.altitude??s.altitude,pending=['choice','planning','editing'].includes(current.phase),editing=s.status==='editing'||s.freeMapWorkspace,reason=mode!=='l1';
   let target=m.destination?.point?{point:m.destination.point,altitude,label:cleanName(m.destination.name),kind:'destination'}:null;
@@ -234,8 +247,8 @@
   let forecastAnchor=target&&{point:target.point,altitude:target.altitude};
   if(m.id==='N1'&&ctx.photoForecast?.point){const next=m.photoCheckpoints?.find(t=>t.id===ctx.photoForecast.target);forecastAnchor={point:next?.target||ctx.photoForecast.point,altitude:next?.target?next.targetAltitude??altitude:altitude};}
   if(m.id==='N4'&&(s.n4Detected||s.conflictAlert)&&s.traffic){const t=s.traffic,x=finite(t.x)&&finite(t.vx)&&finite(t.time)?t.x+t.vx*t.time:null,y=finite(t.y)&&finite(t.vy)&&finite(t.time)?t.y+t.vy*t.time:null;forecastAnchor=finite(x)&&finite(y)?{point:[x,y],altitude:t.altitude??altitude}:null;}
-  const g=m.id==='N1'?ctx.evidence?.leg?.geometry:null,clearance=g?.status==='done'&&g.measurement?{...g.measurement,minimum:g.min,threshold:ctx.evidence.leg.threshold,interpret:reason}:null;
-  return {node:m.id,mode,phase:current.phase,altitude,target,forecastAnchor,clearance,zone,executingRoute,candidateRoute,waypoints:reason&&candidateRoute?detourStops(m).filter(x=>!m.destination?.point||Math.hypot(x.point[0]-m.destination.point[0],x.point[1]-m.destination.point[1])>.5).map(x=>({...x,altitude})):[],affectedRoute:affectedSegments[0]||[],affectedSegments,pending,visible:!editing&&!terminal(s)};
+  const clearance=spatialClearance(ctx);
+  return {node:m.id,mode,phase:current.phase,altitude,target,forecastAnchor,clearance,zone,executingRoute,candidateRoute,originalRoute:reason&&zone?originalRoute:[],rerouted:m.id==='N2'&&(s.flightEvent?.phase==='executing'||!!s.noFlyBypassComplete),waypoints:reason&&candidateRoute?detourStops(m).filter(x=>!m.destination?.point||Math.hypot(x.point[0]-m.destination.point[0],x.point[1]-m.destination.point[1])>.5).map(x=>({...x,altitude})):[],affectedRoute:affectedSegments[0]||[],affectedSegments,pending,visible:!editing&&!terminal(s)};
  }
  function setupCamera(win,make){
   const doc=win.document,tools=doc.querySelector('.camera-tools'),capture=doc.getElementById('capture');if(!tools||!capture)return;
@@ -248,5 +261,5 @@
   setInterval(()=>{if(recorder?.state==='recording'){const t=Math.floor((performance.now()-started)/1000);setText(timer,String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'));}},250);
   doc.body.dataset.hfCamera='photo';
  }
- return {describe,compact,clock,mount,refresh,readyForDecision,snapshot,routeOverlay,sceneOverlay};
+ return {describe,compact,clock,mount,refresh,readyForDecision,snapshot,routeOverlay,sceneOverlay,spatialClearance};
 });

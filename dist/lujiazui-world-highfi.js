@@ -56,7 +56,7 @@ try{
  const constrainedDevice=matchMedia('(max-width: 900px)').matches||(Number(navigator.deviceMemory)||8)<=4,loadConcurrency=Math.min(files.length,constrainedDevice?4:12);
  await Promise.all(Array.from({length:loadConcurrency},async()=>{while(nextFile<files.length){const index=nextFile++,file=files[index],model=await loadModel(file);models[index]=model;styleModel(model.scene);scene.add(model.scene);loadedFiles++;notice.textContent=`正在加载完整陆家嘴模型 ${loadedFiles}/${files.length} · 已显示 ${loadedFiles} 个分片`;await new Promise(resolve=>setTimeout(resolve,0));}}));
  notice.textContent='正在建立全场景碰撞结构…';await new Promise(resolve=>setTimeout(resolve,30));
- const meshes=[];for(const model of models){model.scene.updateMatrixWorld(true);model.scene.traverse(mesh=>{if(mesh.isMesh)meshes.push(mesh)});}let sliceStart=performance.now(),built=0;for(const mesh of meshes){const geometry=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);geometry.computeBoundingBox();const name=mesh.name;const label=name.includes('_tree_')?(name.includes('trunk')?'树干':'树冠'):name.includes('slope')?'缓坡':name.startsWith('source_1227')?'湖面（触水）':geometry.boundingBox.max.y>5?'建筑':'地面';colliders.push({bvh:new MeshBVH(geometry,{maxLeafTris:12}),box:geometry.boundingBox.clone(),label});built++;if(performance.now()-sliceStart>24){notice.textContent=`正在准备飞行环境 ${built}/${meshes.length}`;await new Promise(resolve=>setTimeout(resolve,0));sliceStart=performance.now();}}
+ const meshes=[];for(const model of models){model.scene.updateMatrixWorld(true);model.scene.traverse(mesh=>{if(mesh.isMesh)meshes.push(mesh)});}let sliceStart=performance.now(),built=0;for(const mesh of meshes){const geometry=mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);geometry.computeBoundingBox();const name=mesh.name;const label=name.includes('_tree_')?(name.includes('trunk')?'树干':'树冠'):name.includes('slope')?'缓坡':name.startsWith('source_1227')?'湖面（触水）':geometry.boundingBox.max.y>5?'建筑':'地面';const entityType=label==='建筑'?'building':label==='树干'||label==='树冠'?'tree':label==='缓坡'?'slope':label==='湖面（触水）'?'water':'ground';colliders.push({bvh:new MeshBVH(geometry,{maxLeafTris:12}),box:geometry.boundingBox.clone(),label,entityId:'collider-'+built+'-'+name,entityName:name,entityType});built++;if(performance.now()-sliceStart>24){notice.textContent=`正在准备飞行环境 ${built}/${meshes.length}`;await new Promise(resolve=>setTimeout(resolve,0));sliceStart=performance.now();}}
  const traffic=new T.Group();for(const angle of [0,Math.PI/2]){const arm=new T.Mesh(new T.BoxGeometry(2.6,.25,.25),new T.MeshStandardMaterial({color:'#ff6c35'}));arm.rotation.y=angle;traffic.add(arm)}traffic.add(new T.Mesh(new T.SphereGeometry(.5,12,8),new T.MeshStandardMaterial({color:'#ff9d60'})));scene.add(traffic);traffic.visible=false;
  // A screen-space cue preserves the physical 2.6 m target and its collision body.
  // It marks the target's reported position even when scene geometry hides the mesh.
@@ -115,19 +115,28 @@ try{
    if(!best||hi<best.t)best={t:Math.max(0,hi-1e-5),label:c.label};return false;
   }});}return best;
  };
- function nearest(p,category=null){const candidates=category?colliders.filter(c=>c.label===category):colliders;let seed=null,seedDistance=Infinity,best=null,bestDistance=Infinity;for(const c of candidates){const d=c.box.distanceToPoint(p);if(d<seedDistance){seed=c;seedDistance=d}}if(seed){const h=seed.bvh.closestPointToPoint(p,{},0,Infinity);if(h){best={...h,label:seed.label};bestDistance=h.distance}}for(const c of candidates){if(c===seed||c.box.distanceToPoint(p)>=bestDistance)continue;const h=c.bvh.closestPointToPoint(p,{},0,bestDistance);if(h&&h.distance<bestDistance){best={...h,label:c.label};bestDistance=h.distance}}return best;}
- window.worldBuildingClearance=p=>{
-  const origin=vector(p),hit=nearest(origin,'建筑');if(!hit)return {distance:Infinity,label:null};
-  const result={distance:Math.max(0,hit.distance-radius),label:hit.label};
+ function nearest(p,category=null){const candidates=category?colliders.filter(c=>c.label===category):colliders;let seed=null,seedDistance=Infinity,best=null,bestDistance=Infinity;for(const c of candidates){const d=c.box.distanceToPoint(p);if(d<seedDistance){seed=c;seedDistance=d}}if(seed){const h=seed.bvh.closestPointToPoint(p,{},0,Infinity);if(h){best={...h,label:seed.label,collider:seed};bestDistance=h.distance}}for(const c of candidates){if(c===seed||c.box.distanceToPoint(p)>=bestDistance)continue;const h=c.bvh.closestPointToPoint(p,{},0,bestDistance);if(h&&h.distance<bestDistance){best={...h,label:c.label,collider:c};bestDistance=h.distance}}return best;}
+ function clearanceResult(origin,hit){
+  if(!hit)return {distance:Infinity,label:null};
+  const c=hit.collider,result={distance:Math.max(0,hit.distance-radius),label:hit.label,entityId:c.entityId,entityName:c.entityName,entityType:c.entityType};
   if(hit.point&&Number.isFinite(hit.distance)){
    // The reported gap has always excluded the 1.5 m body radius. Measure from
    // that same body surface, stopping at the obstacle when already in contact.
    const surface=origin.clone(),delta=hit.point.clone().sub(origin),length=delta.length();if(length>0)surface.addScaledVector(delta,Math.min(radius,length)/length);
    const taskPoint=v=>({x:v.x+450,y:v.z+330,altitude:v.y});result.measurement={from:taskPoint(surface),to:taskPoint(hit.point)};
+   // Use the exact nearest BVH triangle, never an inferred box or a screen
+   // rectangle. Coordinates use the same world transform as collision checks.
+   // Surface metadata is separate so existing {from,to} consumers stay intact.
+   const geometry=c.bvh.geometry,position=geometry?.getAttribute('position'),index=geometry?.index,faceIndex=hit.faceIndex;
+   if(position&&Number.isInteger(faceIndex)&&faceIndex>=0&&(faceIndex+1)*3<=(index?index.count:position.count)){
+    const vertices=Array.from({length:3},(_,i)=>new T.Vector3().fromBufferAttribute(position,index?index.getX(faceIndex*3+i):faceIndex*3+i)),normal=new T.Vector3().subVectors(vertices[1],vertices[0]).cross(new T.Vector3().subVectors(vertices[2],vertices[0]));
+    if(normal.lengthSq()>0&&vertices.every(v=>[v.x,v.y,v.z].every(Number.isFinite))){normal.normalize();result.surface={vertices:vertices.map(taskPoint),normal:{x:normal.x,y:normal.z,altitude:normal.y},faceIndex,entityId:c.entityId,entityName:c.entityName,entityType:c.entityType,label:c.label};}
+   }
   }
   return result;
  };
- window.worldPointClearance=p=>{const hit=nearest(vector(p));return hit?{distance:Math.max(0,hit.distance-radius),label:hit.label}:{distance:Infinity,label:null}};
+ window.worldBuildingClearance=p=>{const origin=vector(p);return clearanceResult(origin,nearest(origin,'建筑'));};
+ window.worldPointClearance=p=>{const origin=vector(p);return clearanceResult(origin,nearest(origin));};
  window.worldClearance=(a,b,step=5)=>{const pa=vector(a),pb=vector(b),sample=new T.Vector3(),distance=pa.distanceTo(pb),count=Math.max(1,Math.ceil(distance/Math.max(1,step)));let best={distance:Infinity,label:null,t:0};for(let i=0;i<=count;i++){const t=i/count,h=nearest(sample.lerpVectors(pa,pb,t));if(h&&h.distance-radius<best.distance)best={distance:Math.max(0,h.distance-radius),label:h.label,t}}return best};
  function rayDistance(p,d){const ray=new T.Ray(p,d);let best=null;for(const c of colliders){if(!ray.intersectsBox(c.box))continue;const h=c.bvh.raycastFirst(ray,T.DoubleSide);if(h&&h.distance<=200+radius&&(!best||h.distance<best.distance))best={...h,label:c.label};}return best;}
  // Query the actual surface below the drone once when automatic landing begins.
@@ -163,11 +172,17 @@ try{
  .hf-world-zone .hf-world-symbol{display:none}.hf-world-zone{transform:translate(-50%,-50%)}.hf-world-zone .hf-world-name{border-left:2px solid #ef7777;background:#582b2b90}
  .hf-world-landing .hf-world-symbol{width:30px;height:30px;line-height:28px;background:#14242620}
  .hf-world-clearance{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
- .hf-world-clearance[hidden]{display:none!important}.hf-world-clearance path{fill:none;stroke:#edf2efc9;stroke-width:1.2;stroke-linecap:butt}
+ .hf-world-clearance[hidden],.hf-world-clearance [hidden]{display:none!important}.hf-world-clearance path{fill:none;stroke:#edf2efc9;stroke-width:1.2;stroke-linecap:butt}
  .hf-world-clearance .hf-clearance-margin{stroke:#edf2ef;stroke-width:2.2}.hf-world-clearance text{fill:#edf2ef;font:12px "Microsoft YaHei",sans-serif;text-anchor:middle;paint-order:stroke;stroke:#1427278c;stroke-width:3px;stroke-linejoin:round}
+ .hf-world-clearance .hf-clearance-facade{fill:#edf2ef13;stroke:#edf2efb8;stroke-width:1.4;stroke-linejoin:round}
+ .hf-world-clearance .hf-clearance-shadow{stroke:#132a2bd9;stroke-width:4;stroke-linecap:butt}
+ .hf-world-clearance .hf-clearance-label-bg{fill:#14282ee8;stroke:none;rx:3px}
+ .hf-world-clearance .hf-clearance-value{font-size:15px;font-weight:500;stroke:none;text-anchor:start}
+ .hf-world-clearance .hf-clearance-requirement{font-size:12px;stroke:none;text-anchor:start}
  `;document.head.append(spatialStyle);
  const spatialLayer=document.createElement('div');spatialLayer.className='hf-world-layer';spatialLayer.hidden=true;spatialLayer.setAttribute('aria-label','任务点与航段空间标注');document.body.append(spatialLayer);
- const svgNode=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag),clearanceRuler=svgNode('svg'),clearanceLine=svgNode('path'),clearanceTicks=svgNode('path'),clearanceMargin=svgNode('path'),clearanceText=svgNode('text'),setSvgHidden=(node,value)=>node.toggleAttribute('hidden',value);clearanceRuler.classList.add('hf-world-clearance');setSvgHidden(clearanceRuler,true);clearanceRuler.setAttribute('role','img');clearanceMargin.classList.add('hf-clearance-margin');clearanceRuler.append(clearanceLine,clearanceTicks,clearanceMargin,clearanceText);spatialLayer.append(clearanceRuler);
+ const svgNode=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag),clearanceRuler=svgNode('svg'),clearanceLine=svgNode('path'),clearanceTicks=svgNode('path'),clearanceMargin=svgNode('path'),clearanceText=svgNode('text'),clearanceFacade=svgNode('path'),clearanceShadow=svgNode('path'),clearanceLabel=svgNode('g'),clearanceLabelBg=svgNode('rect'),clearanceValue=svgNode('text'),clearanceRequirement=svgNode('text'),setSvgHidden=(node,value)=>node.toggleAttribute('hidden',value);clearanceRuler.classList.add('hf-world-clearance');setSvgHidden(clearanceRuler,true);clearanceRuler.setAttribute('role','img');clearanceMargin.classList.add('hf-clearance-margin');clearanceFacade.classList.add('hf-clearance-facade');clearanceShadow.classList.add('hf-clearance-shadow');clearanceLabelBg.classList.add('hf-clearance-label-bg');clearanceValue.classList.add('hf-clearance-value');clearanceRequirement.classList.add('hf-clearance-requirement');clearanceLabel.append(clearanceLabelBg,clearanceValue,clearanceRequirement);clearanceRuler.append(clearanceFacade,clearanceShadow,clearanceLine,clearanceTicks,clearanceMargin,clearanceText,clearanceLabel);spatialLayer.append(clearanceRuler);
+ let clearanceSight={key:'',next:0,from:false,to:false,facade:false};
  const spatialMarks=new Map(),lineObjects=new Map();let highfiSpace=null,nextHighfiMeasure=0,highfiViewport=null,highfiCanvasRect=null,highfiBlockers=[],forecastSize={width:228,height:52},landingKey='',landingAltitude=null,forecastLineClear=true;
  const landingRing=new T.Mesh(new T.RingGeometry(4.5,5,48),new T.MeshBasicMaterial({color:0xedf2ef,transparent:true,opacity:.8,side:T.DoubleSide,depthWrite:false}));landingRing.rotation.x=-Math.PI/2;landingRing.visible=false;scene.add(landingRing);
  const spatialBlockerSelectors='#highfiPrompt,#highfiActions,#highfiEvidence,#hfRouteStrip,#hfTaskFlow,.minimap,.map-steering,.direction-console,footer,.topbar,.camera-strip,.camera-tools,#destinationPanel,#editor,#freeMapWorkspacePanel';
@@ -188,19 +203,71 @@ try{
   mark.node.className='hf-world-tag hf-world-'+kind;if(mark.name.textContent!==label)mark.name.textContent=label;if(mark.circle.textContent!==symbol)mark.circle.textContent=symbol;mark.node.setAttribute('aria-label',label||symbol);return mark;
  }
  function setSpatialLine(key,segments,altitude,kind){
-  let holder=lineObjects.get(key);if(!holder){const dashed=kind==='candidate',material=dashed?new T.LineDashedMaterial({color:0xedf2ef,dashSize:6,gapSize:4,transparent:true,opacity:.88,depthWrite:false}):new T.LineBasicMaterial({color:kind==='affected'?0xef7777:0xe6f2ee,transparent:true,opacity:kind==='affected'?.9:.62,depthWrite:false});const object=kind==='affected'?new T.LineSegments(new T.BufferGeometry(),material):new T.Line(new T.BufferGeometry(),material);object.visible=false;highfiRouteGroup.add(object);holder={object,key:''};lineObjects.set(key,holder);}
+  const color=kind==='candidate'||kind==='rerouted'?0x72e2ef:kind==='affected'?0xef7777:0xffce83,opacity=kind==='original'?.5:kind==='affected'||kind==='candidate'||kind==='rerouted'?.94:.8;
+  let holder=lineObjects.get(key);if(!holder){const dashed=kind==='candidate',material=dashed?new T.LineDashedMaterial({color,dashSize:6,gapSize:4,transparent:true,opacity,depthWrite:false}):new T.LineBasicMaterial({color,transparent:true,opacity,depthWrite:false});const object=kind==='affected'?new T.LineSegments(new T.BufferGeometry(),material):new T.Line(new T.BufferGeometry(),material);object.visible=false;highfiRouteGroup.add(object);holder={object,key:''};lineObjects.set(key,holder);}
+  holder.object.material.color.setHex(color);holder.object.material.opacity=opacity;
   const valid=segments?.length&&Number.isFinite(altitude);holder.object.visible=!!valid;if(!valid)return;const signature=JSON.stringify([segments,altitude]);if(signature===holder.key)return;holder.key=signature;const points=(kind==='affected'?segments.flat():segments).map(p=>vector({x:p[0],y:p[1],altitude}));const old=holder.object.geometry;holder.object.geometry=new T.BufferGeometry().setFromPoints(points);old.dispose();if(kind==='candidate')holder.object.computeLineDistances();
  }
  function highfiRoute(){
   const overlay=highfiSpace;if(!spatialAllowed()||!overlay?.visible){highfiRouteGroup.visible=false;return;}highfiRouteGroup.visible=true;
-  const mode=spatialMode(),route=(overlay.executingRoute||[]).filter(finitePoint),candidate=mode!=='l1'&&(overlay.candidateRoute||[]).filter(finitePoint),affected=mode!=='l1'?(overlay.affectedSegments||[overlay.affectedRoute]).filter(s=>Array.isArray(s)&&s.length===2&&s.every(finitePoint)):[];
-  setSpatialLine('executing',route.length>1?route:null,overlay.altitude,'executing');setSpatialLine('candidate',candidate?.length>1?candidate:null,overlay.altitude,'candidate');setSpatialLine('affected',affected.length?affected:null,overlay.altitude,'affected');
+  const mode=spatialMode(),route=(overlay.executingRoute||[]).filter(finitePoint),candidate=mode!=='l1'&&(overlay.candidateRoute||[]).filter(finitePoint),affected=mode!=='l1'?(overlay.affectedSegments||[overlay.affectedRoute]).filter(s=>Array.isArray(s)&&s.length===2&&s.every(finitePoint)):[],rerouted=overlay.node==='N2'&&(overlay.rerouted||overlay.phase==='executing'),original=mode!=='l1'&&rerouted?(overlay.originalRoute||[]).filter(finitePoint):[];
+  setSpatialLine('original',original.length>1?original:null,overlay.altitude,'original');setSpatialLine('executing',route.length>1?route:null,overlay.altitude,rerouted?'rerouted':'executing');setSpatialLine('candidate',candidate?.length>1?candidate:null,overlay.altitude,'candidate');setSpatialLine('affected',affected.length?affected:null,overlay.altitude,'affected');
  }
  function resetForecastAnchor(){const forecast=document.getElementById('highfiForecast');if(forecast){forecast.dataset.anchored='false';forecast.style.removeProperty('--hf-target-x');forecast.style.removeProperty('--hf-target-y');}}
- function updateClearanceRuler(overlay){
+ // Sight checks use exact surface rays, not the 1.5 m swept collision body:
+ // a ray reaching its intended wall must not be mistaken for an obstruction.
+ function clearancePointVisible(point,endpointEntityId=null){
+  const destination=vector(point),delta=destination.clone().sub(camera.position),distance=delta.length();if(!Number.isFinite(distance)||distance<=camera.near)return false;
+  const ray=new T.Ray(camera.position,delta.divideScalar(distance)),epsilon=.06;
+  for(const collider of colliders){if(!ray.intersectsBox(collider.box))continue;const hit=collider.bvh.raycastFirst(ray,T.DoubleSide);if(!hit||hit.distance>distance+epsilon)continue;
+   if(hit.distance<distance-epsilon)return false;
+   if(endpointEntityId&&collider.entityId!==endpointEntityId&&hit.distance<distance-.005)return false;
+  }
+  return true;
+ }
+ function projectedClearanceFace(vertices){
+  if(!Array.isArray(vertices)||vertices.length!==3)return null;
+  let polygon=[];const viewport=highfiViewport||copyRect(renderer.domElement.getBoundingClientRect()),rect=highfiCanvasRect||renderer.domElement.getBoundingClientRect();
+  for(const point of vertices){if(!point||![point.x,point.y,point.altitude].every(Number.isFinite))return null;const p=vector(point).project(camera);if(![p.x,p.y,p.z].every(Number.isFinite)||p.z<=-1||p.z>=1)return null;polygon.push({x:rect.left+(p.x+1)*rect.width/2,y:rect.top+(1-p.y)*rect.height/2});}
+  // Clip the real projected triangle to the visible viewport, rather than
+  // inventing a facade rectangle or pinning an off-screen point to an edge.
+  for(const [axis,edge,keepGreater] of [['x',viewport.left,true],['x',viewport.right,false],['y',viewport.top,true],['y',viewport.bottom,false]]){
+   const input=polygon;polygon=[];if(!input.length)break;
+   for(let i=0;i<input.length;i++){const a=input[i],b=input[(i+1)%input.length],insideA=keepGreater?a[axis]>=edge:a[axis]<=edge,insideB=keepGreater?b[axis]>=edge:b[axis]<=edge;
+    if(insideA)polygon.push(a);if(insideA!==insideB){const t=(edge-a[axis])/(b[axis]-a[axis]);polygon.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});}
+   }
+  }
+  return polygon.length>=3?polygon:null;
+ }
+ function updateN2ClearanceRuler(overlay,c,a,b,now){
+  if(spatialMode()==='l1')return;
+  const key=JSON.stringify([c.from,c.to,c.entityId,c.surface?.faceIndex]);
+  if(key!==clearanceSight.key||now>=clearanceSight.next){
+   const vertices=c.entityType==='building'?c.surface?.vertices:null,from=clearancePointVisible(c.from),to=clearancePointVisible(c.to,c.entityId);let facade=false;
+   if(from&&to&&vertices?.length===3){
+    // Conservative face visibility: an obscured vertex, edge midpoint or
+    // centroid suppresses the face fill while retaining a visible endpoint.
+    const probes=vertices.concat(vertices.map((p,i)=>{const q=vertices[(i+1)%3];return{x:(p.x+q.x)/2,y:(p.y+q.y)/2,altitude:(p.altitude+q.altitude)/2};}),[{x:vertices.reduce((n,p)=>n+p.x,0)/3,y:vertices.reduce((n,p)=>n+p.y,0)/3,altitude:vertices.reduce((n,p)=>n+p.altitude,0)/3}]);
+    facade=probes.every(p=>clearancePointVisible(p,c.entityId));
+   }
+   clearanceSight={key,next:now+120,from,to,facade};
+  }
+  if(!clearanceSight.from||!clearanceSight.to)return;
+  const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);if(length<14)return;const nx=-dy/length,ny=dx/length,width=142,height=43,mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+  const lineBounds={left:Math.min(a.x,b.x)-7,right:Math.max(a.x,b.x)+7,top:Math.min(a.y,b.y)-7,bottom:Math.max(a.y,b.y)+7};if(!clearOfUi(lineBounds))return;
+  const offset=Math.abs(nx)*width/2+Math.abs(ny)*height/2+9,candidates=[1,-1].map(side=>{const x=mx+side*nx*offset,y=my+side*ny*offset;return{left:x-width/2,top:y-height/2,right:x+width/2,bottom:y+height/2};}),label=candidates.find(clearOfUi);if(!label)return;
+  const path='M'+a.x+' '+a.y+'L'+b.x+' '+b.y,tick=p=>'M'+(p.x-nx*6)+' '+(p.y-ny*6)+'L'+(p.x+nx*6)+' '+(p.y+ny*6),ticks=tick(a)+tick(b);
+  clearanceShadow.setAttribute('d',path+ticks);setSvgHidden(clearanceShadow,false);clearanceLine.setAttribute('d',path);clearanceTicks.setAttribute('d',ticks);setSvgHidden(clearanceMargin,true);setSvgHidden(clearanceText,true);
+  const face=clearanceSight.facade&&projectedClearanceFace(c.surface?.vertices);if(face){const faceBounds={left:Math.min(...face.map(p=>p.x)),right:Math.max(...face.map(p=>p.x)),top:Math.min(...face.map(p=>p.y)),bottom:Math.max(...face.map(p=>p.y))};if(clearOfUi(faceBounds)){clearanceFacade.setAttribute('d',face.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join('')+'Z');setSvgHidden(clearanceFacade,false);}}
+  clearanceLabelBg.setAttribute('x',label.left);clearanceLabelBg.setAttribute('y',label.top);clearanceLabelBg.setAttribute('width',width);clearanceLabelBg.setAttribute('height',height);clearanceValue.setAttribute('x',label.left+7);clearanceValue.setAttribute('y',label.top+18);clearanceValue.textContent='航线净距 '+c.minimum.toFixed(1)+'m';clearanceRequirement.setAttribute('x',label.left+7);clearanceRequirement.setAttribute('y',label.top+35);clearanceRequirement.textContent='要求 ≥'+c.threshold.toFixed(1)+'m';setSvgHidden(clearanceLabel,false);
+  clearanceRuler.setAttribute('aria-label','剩余航线第'+(c.routeSegment||'?')+'段的采样最小净距'+c.minimum.toFixed(1)+'米，要求至少'+c.threshold.toFixed(1)+'米；端点对应'+(c.entityType==='building'?'受检建筑表面':c.entityType==='tree'?'受检树木表面':'受检实体表面')+'，不是本机实时测距');setSvgHidden(clearanceRuler,false);
+ }
+ function updateClearanceRuler(overlay,now){
   const c=overlay?.clearance,valid=p=>p&&[p.x,p.y,p.altitude].every(Number.isFinite);setSvgHidden(clearanceRuler,true);
-  if(overlay?.node!=='N1'||!valid(c?.from)||!valid(c?.to)||!Number.isFinite(c.minimum)||!Number.isFinite(c.threshold)||c.minimum<=0||c.threshold<0)return;
+  setSvgHidden(clearanceFacade,true);setSvgHidden(clearanceShadow,true);setSvgHidden(clearanceLabel,true);setSvgHidden(clearanceText,false);
+  if(!['N1','N2'].includes(overlay?.node)||!valid(c?.from)||!valid(c?.to)||!Number.isFinite(c.minimum)||!Number.isFinite(c.threshold)||c.minimum<=0||c.threshold<0)return;
   const a=projectWorldPoint([c.from.x,c.from.y],c.from.altitude),b=projectWorldPoint([c.to.x,c.to.y],c.to.altitude);if(!a||!b)return;
+  if(overlay.node==='N2'){updateN2ClearanceRuler(overlay,c,a,b,now);return;}
   const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);if(length<14)return;let nx=-dy/length,ny=dx/length;if(ny>0){nx=-nx;ny=-ny;}
   const interpret=!!c.interpret&&spatialMode()!=='l1',label='净距'+c.minimum.toFixed(1)+'m'+(interpret?(c.minimum>=c.threshold?' ≥ ':' < '):'｜参考')+c.threshold.toFixed(1)+'m',x=(a.x+b.x)/2+nx*17,y=(a.y+b.y)/2+ny*17,labelWidth=Array.from(label).reduce((n,ch)=>n+(ch.charCodeAt(0)>255?12:7),0);
   const bounds={left:Math.min(a.x-8,b.x-8,x-labelWidth/2),right:Math.max(a.x+8,b.x+8,x+labelWidth/2),top:Math.min(a.y-8,b.y-8,y-14),bottom:Math.max(a.y+8,b.y+8,y+5)};if(!clearOfUi(bounds))return;
@@ -225,7 +292,7 @@ try{
  }
  function updateHighfiSpatial(now){
   measureHighfiSpace(now);const overlay=highfiSpace,visible=spatialAllowed()&&!!overlay?.visible;spatialLayer.hidden=!visible;landingRing.visible=false;if(!visible){setSvgHidden(clearanceRuler,true);resetForecastAnchor();return;}
-  updateClearanceRuler(overlay);
+  updateClearanceRuler(overlay,now);
   const mode=spatialMode();for(const [key,mark]of spatialMarks){if(!mark.active)continue;if(mode==='l1'&&(key.startsWith('waypoint-')||key==='target'&&overlay.node==='N4')){mark.node.hidden=true;continue;}const p=projectWorldPoint(mark.point,mark.altitude),r=p&&{left:p.x-90,top:p.y-14,right:p.x+90,bottom:p.y+(mark.node.classList.contains('hf-world-waypoint')?14:40)};mark.node.hidden=!p||!clearOfUi(r);if(!mark.node.hidden){mark.node.style.left=p.x+'px';mark.node.style.top=p.y+'px';}}
   if(overlay.target?.kind==='landing'&&landingAltitude!==null){landingRing.visible=true;landingRing.position.copy(vector({x:overlay.target.point[0],y:overlay.target.point[1],altitude:landingAltitude+.12}));}
   const forecast=document.getElementById('highfiForecast'),anchor=overlay.forecastAnchor,p=anchor&&projectWorldPoint(anchor.point,anchor.altitude),r=p&&{left:p.x-forecastSize.width/2,top:p.y+40,right:p.x+forecastSize.width/2,bottom:p.y+40+forecastSize.height};

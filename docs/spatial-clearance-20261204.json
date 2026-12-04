@@ -1,0 +1,35 @@
+{
+  "release": "spatial-clearance-20261204",
+  "date": "2026-12-04",
+  "previousPublishedCommit": "930617abd29d0cad45458d88a5e2be5fd3cdf451",
+  "entry": "dist/highfi.html",
+  "scope": "N2 spatial route-clearance annotation and original/candidate/executing route differentiation",
+  "preserved": ["original index.html text cockpit", "N1/N4/N5 task mechanics", "decision deadlines and sources", "manual takeover and route editor", "camera controls and bottom-right flight wheel"],
+  "measurement": {
+    "source": "actual closest point on the loaded BVH triangle mesh",
+    "distance": "surface clearance after the existing 1.5 m body radius",
+    "samplingMeters": 3,
+    "scope": "minimum sampled on a checked remaining route; not the current aircraft proximity sensor",
+    "identity": "stable collision mesh ordinal plus mesh name; entity type distinguishes buildings, trees and other surfaces",
+    "facade": "actual closest triangle only; no invented full-building facade",
+    "movingOrigin": "reuse only matching remaining-route geometry whose measured sample has not been passed; otherwise hide and asynchronously recheck",
+    "visibility": "hide off-screen, occluded, UI-overlapping, too-short or missing geometry; do not pin onto another building",
+    "conditions": "N2 spatial evidence appears in L1+L2 and L1+L2+L3; withheld in L1; actual executed route remains visible in all conditions"
+  },
+  "verification": {
+    "presentationModelChecks": 15,
+    "compactPresentationChecks": 26,
+    "n2ControllerScenarios": 13,
+    "actualModelParts": 34,
+    "actualCollisionMeshes": 1348,
+    "actualN2WaitOffsetsSeconds": [0, 5, 15],
+    "actualN2ExecutionOffsetsSeconds": [5, 15],
+    "passedMinimumRecheck": "21.9177 m replaced with 22.3241 m on a different actual mesh after the old sample was passed",
+    "unchangedDeadlineAndPlanVersion": true,
+    "tests": ["test-highfi-live.cjs", "test-highfi-compact.cjs", "test-route-evidence-highfi.cjs", "test-world-clearance-measurement.mjs", "test-n2-spatial-clearance.cjs", "test-n2-spatial-world.mjs", "test-clearance-spatial-hud.mjs", "test-n2-continuous-highfi.cjs"],
+    "browserVisualInspection": false,
+    "physicalIPadInspection": false
+  },
+  "limits": ["Minimum clearance is sampled, not a mathematical continuous-clearance guarantee; continuous collision checking remains separate.", "No calibrated wind, turn-radius or battery-uncertainty model is added by this change.", "Browser and physical iPad visual inspection have not been completed for this release."],
+  "localPreChangeBackup": "docs/backups/spatial-clearance-20261204"
+}

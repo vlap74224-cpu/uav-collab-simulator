@@ -30,14 +30,34 @@ function n2Motion(dt){
  return step;
 }
 async function n2Check(route,altitude,speed,active=()=>true){
- const options=n2Options(),scene={...mission,battery:state.battery},errors=C.validate(route,scene,altitude,speed);let min=Infinity,deadline=performance.now()+4;
+ const options=n2Options(),scene={...mission,battery:state.battery},errors=C.validate(route,scene,altitude,speed);let min=Infinity,evidence={},deadline=performance.now()+4;
  if(!window.worldPointClearance||!window.worldCollision)return {valid:false,errors:['三维建筑检查尚不可用'],min:null};
  for(let i=1;i<route.length&&!errors.length;i++){
   if(window.worldCollision({x:route[i-1][0],y:route[i-1][1],z:altitude},{x:route[i][0],y:route[i][1],z:altitude})){errors.push('第'+i+'段与建筑相交');break;}
   const n=Math.max(1,Math.ceil(Math.hypot(route[i][0]-route[i-1][0],route[i][1]-route[i-1][1])/3));
-  for(let j=0;j<=n;j++){if(!active())throw Error('方案检查已取消');if(performance.now()>=deadline){await new Promise(r=>setTimeout(r,0));deadline=performance.now()+4;}const t=j/n,p={x:route[i-1][0]+(route[i][0]-route[i-1][0])*t,y:route[i-1][1]+(route[i][1]-route[i-1][1])*t,z:altitude},d=window.worldPointClearance(p)?.distance;if(!Number.isFinite(d)){errors.push('建筑净距数据缺失');break;}min=Math.min(min,d);if(d<options.buildingClearance){errors.push('建筑净距'+d.toFixed(1)+'m不足'+options.buildingClearance+'m');break;}}
+  for(let j=0;j<=n;j++){if(!active())throw Error('方案检查已取消');if(performance.now()>=deadline){await new Promise(r=>setTimeout(r,0));deadline=performance.now()+4;}const t=j/n,p={x:route[i-1][0]+(route[i][0]-route[i-1][0])*t,y:route[i-1][1]+(route[i][1]-route[i-1][1])*t,z:altitude},reading=window.worldPointClearance(p),d=reading?.distance;if(!Number.isFinite(d)){errors.push('建筑净距数据缺失');break;}if(d<min){min=d;evidence=n2ClearanceEvidence(reading,p,i);}if(d<options.buildingClearance){errors.push('建筑净距'+d.toFixed(1)+'m不足'+options.buildingClearance+'m');break;}}
  }
- return {valid:!errors.length,errors,min:Number.isFinite(min)?min:null,altitude,speed,step:3,checkedAt:state.simTime};
+ return {valid:!errors.length,errors,min:Number.isFinite(min)?min:null,...evidence,route:C.clone(route),altitude,speed,threshold:options.buildingClearance,step:3,checkedAt:state.simTime,version:state.planVersion||0};
+}
+// Preserve the actual minimum's identity and endpoints together. A new minimum
+// without geometry deliberately clears older endpoints instead of reusing them.
+function n2ClearanceEvidence(reading,p,segment){return {measurement:reading?.measurement?C.clone(reading.measurement):null,surface:reading?.surface?C.clone(reading.surface):null,entityId:reading?.entityId||null,entityType:reading?.entityType||null,entityName:reading?.entityName||reading?.label||null,label:reading?.label||null,samplePosition:{x:p.x,y:p.y,altitude:p.z??p.altitude},routeSegment:segment};}
+function n2SpatialRouteCovered(route,check){
+ if(!check?.valid||!check.route||route.length<2||check.route.length<route.length||Math.abs(check.altitude-state.altitude)>.01)return false;
+ const offset=check.route.length-route.length,near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<.02;
+ if(!route.slice(1).every((p,i)=>near(p,check.route[offset+i+1])))return false;
+ const p=check.samplePosition;if(!p||Math.abs(p.altitude-state.altitude)>.01)return false;
+ return C.distanceToSegment(route[0],check.route[offset],check.route[offset+1])<.02&&(C.nearestPointOnRoute(route,[p.x,p.y])?.distance??Infinity)<.02;
+}
+function n2SpatialCheck(route){
+ if(!state.noFlyVisible||state.noFlyPlanning||state.noFlyPlanError||state.noFlyDecision?.status==='rejected'||state.noFlyDecision?.status==='blocked'||state.status==='editing'||!window.worldReady||route.length<2)return null;
+ const base=state.noFlyBypassComplete?state.noFlyPostCheck:state.flightEvent?.phase==='executing'?mission.n2ExecutionCheck:mission.n2Plan?.check,cached=state.n2SpatialEvidence;
+ for(const check of [cached?.check,base])if(n2SpatialRouteCovered(route,check))return check;
+ const key=JSON.stringify([state.planVersion||0,state.altitude,state.speed,route.slice(1)]);
+ if(cached?.pending&&cached.key===key||cached?.key===key&&Date.now()-cached.startedAt<700)return null;
+ const owner=state,scene=mission,job=state.n2SpatialEvidence={key,pending:true,startedAt:Date.now()},at=state.simTime;
+ n2Check(C.clone(route),state.altitude,state.speed,()=>state===owner&&mission===scene&&state.n2SpatialEvidence===job).then(check=>{if(state!==owner||mission!==scene||state.n2SpatialEvidence!==job)return;job.pending=false;job.check={...check,scope:'remaining-route',sampledAt:at};}).catch(()=>{if(state===owner&&state.n2SpatialEvidence===job)job.pending=false;});
+ return null;
 }
 // Final confirmation rechecks the moving join plus the unchanged checked backbone.
 function n2FinalCheck(route,altitude,speed,edited=false){
@@ -69,6 +89,7 @@ function n2RefreshSnapshot(){
  const suggested=draft?.route||mission.candidateRoute||N2Decision.cut(state.route,n2ProgressDistance()),v=draft?.speed??state.speed,u=state.status==='paused'?(state.n2ResumeSpeed??state.n2Speed??state.speed):n2ActualSpeed();
  let draftCheck=null;if(draft&&state.noFlyVisible){const errors=window.worldReady?n2FinalCheck(draft.route,draft.altitude,draft.speed,true):['三维场景未就绪'],cached=state.n2DraftEvidence;draftCheck={valid:!errors.length,pending:!window.worldReady||!!cached?.pending,errors,min:cached?.check?.min??null,key:cached?.key,version:state.planVersion||0,checkedAt:state.simTime};}
  const snapshot={simTime:state.simTime,wallTimeMs:Date.now(),version:state.planVersion||0,origin:[p.x,p.y],battery:state.battery,speed:n2ActualSpeed(),forecastInitialSpeed:u,original:N2Decision.forecast(original,state.battery,state.speed,u,o.acceleration),suggested:state.noFlyPlanning||draftCheck&&!draftCheck.valid?null:N2Decision.forecast(suggested,state.battery,v,u,o.acceleration),planName:draft?'修改候选':mission.n2Plan?.name||'航迹A',draftCheck,predictionReason:draftCheck&&!draftCheck.valid?draftCheck.errors[0]:null,deviation:C.nearestPointOnRoute(state.route,[p.x,p.y])?.distance,history:N2Decision.history(state),remainingDistance:C.length(N2Decision.cut(state.route,n2ProgressDistance()))};
+ snapshot.spatialCheck=n2SpatialCheck(suggested);
  snapshot.nextWaypoint=N2Decision.waypoint(state,mission,p);if(snapshot.nextWaypoint)snapshot.nextWaypoint.forecast=N2Decision.forecast([[p.x,p.y],snapshot.nextWaypoint.point],state.battery,state.speed,u,o.acceleration);
  if(state.noFlyVisible){snapshot.boundary=N2Decision.forwardBoundary(p,u,mission.hazard);const distance=N2Decision.entryDistance(N2Decision.cut(state.route,n2ProgressDistance()),mission.hazard);snapshot.alongBoundarySeconds=u>0&&distance!==null?distance/u:null;}
  if(state.noFlyExecution&&state.flightEvent?.phase==='executing'){
