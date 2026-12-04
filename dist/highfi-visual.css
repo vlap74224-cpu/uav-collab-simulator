@@ -1,0 +1,43 @@
+/* The same camera layout and compact notice are shared by all SAT conditions. */
+body.highfi-live.highfi-visual #highfiPrompt{width:min(420px,calc(var(--app-viewport-width,100vw) - 36px));min-height:90px;padding:10px 12px;isolation:isolate;overflow:visible}
+body.highfi-visual #highfiPrompt>*{position:relative;z-index:1}
+body.highfi-visual #highfiPrompt #hfVisualFill{position:absolute;inset:0 auto 0 0;z-index:0;max-width:100%;height:100%;border-radius:2px 0 0 2px;background:#d5dfd22b;pointer-events:none;transition:none}
+body.highfi-visual #highfiPrompt[data-tone="warning"] #hfVisualFill{background:#edb4a930}
+body.highfi-visual #highfiPrompt #hfDecisionClock{display:none!important}
+body.highfi-visual #highfiPrompt .hf-alert-head,body.highfi-visual #highfiPrompt[data-tone="normal"] .hf-alert-head{display:flex;align-items:center;gap:8px;max-width:calc(100% - 102px);margin:0 0 4px}
+body.highfi-visual #highfiPrompt .hf-alert-title{font-size:16px;line-height:23px;font-weight:500}
+body.highfi-visual #highfiPrompt .hf-warning-icon,body.highfi-visual #highfiPrompt[data-tone="normal"] .hf-warning-icon{display:flex;align-items:center;justify-content:center;flex:none;width:21px;height:21px;border-radius:0;background:none;color:inherit}
+body.highfi-visual .hf-v-icon{display:inline-block;flex:none;width:18px;height:18px;vertical-align:middle}
+body.highfi-visual #highfiPrompt .hf-warning-icon .hf-v-icon{width:21px;height:21px}
+body.highfi-visual #highfiPrompt #hfActionText,body.highfi-visual #highfiPrompt #hfDefaultRule{font-size:12px;line-height:17px}
+body.highfi-visual #highfiPrompt #hfActionText{display:block;max-width:calc(100% - 102px)}
+body.highfi-visual #highfiPrompt #hfDefaultRule{display:block;margin:3px 0 0;max-width:calc(100% - 102px)}
+body.highfi-visual #hfDefaultRule::before{content:none}
+body.highfi-visual #highfiPrompt #hfVisualTime{position:absolute;right:12px;top:11px;width:92px;display:grid;grid-template-columns:19px 1fr;column-gap:5px;align-items:center;text-align:right;font-variant-numeric:tabular-nums}
+body.highfi-visual #hfVisualTime .hf-v-icon{width:18px;height:18px}
+body.highfi-visual #hfVisualTime b{font-size:25px;font-weight:400;line-height:29px;white-space:nowrap}
+body.highfi-visual #hfVisualTime small{grid-column:1/-1;font-size:11px;line-height:16px}
+body.highfi-visual #hfVisualCues,body.highfi-visual #hfVisualConditions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin-top:5px;max-width:calc(100% - 102px)}
+body.highfi-visual #hfVisualCues>span,body.highfi-visual #hfVisualConditions>span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px;line-height:17px}
+body.highfi-visual #hfVisualCues .hf-v-icon,body.highfi-visual #hfVisualConditions .hf-v-icon{width:15px;height:15px}
+body.highfi-visual #hfVisualConditions>span{font-size:11px;opacity:.9}
+body.highfi-visual #highfiPrompt #hfVisualPhoto{display:flex;align-items:center;gap:8px;max-width:calc(100% - 102px);margin-top:6px}
+body.highfi-visual #hfVisualPhoto>span:not(.hf-v-arrow){display:flex;align-items:center;gap:4px;color:#c5d0c8;font-size:11px;white-space:nowrap}
+body.highfi-visual #hfVisualPhoto>span[data-state="done"]{color:#eef3ef}
+body.highfi-visual #hfVisualPhoto>span[data-state="current"]{color:#f1d282}
+body.highfi-visual #hfVisualPhoto>span[data-state="error"]{color:#ffc5bd}
+body.highfi-visual #hfVisualPhoto small{font-size:11px;line-height:16px}
+body.highfi-visual #hfVisualPhoto .hf-v-arrow{font-size:12px;color:#a8bab1}
+body.highfi-visual[data-hf-node="N1"] #highfiForecast{display:none!important}
+body.highfi-visual[data-hf-node="N1"] #highfiPrompt #hfTaskFlow{position:absolute;left:-3px;top:calc(100% + 8px);width:calc(100% + 3px);height:64px;margin:0;padding:18px 12px 6px;border:1px solid #e2ebe21c;border-radius:3px;background:rgba(18,32,30,.74);align-items:flex-end;z-index:1}
+body.highfi-visual #highfiPrompt[data-visual-complete="true"]{min-height:52px}
+body.highfi-visual #highfiPrompt[data-visual-complete="true"] #hfVisualCues{position:absolute;left:140px;top:13px;margin:0}
+body.highfi-visual #highfiPrompt[data-visual-complete="true"] #hfVisualTime{top:5px}
+body.highfi-visual #hfTaskFlow .hf-flow-stop,body.highfi-visual #hfTaskFlow .hf-flow-arrow{position:relative}
+body.highfi-visual #hfTaskFlow .hf-leg-eta{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:400;line-height:15px;white-space:nowrap;color:#eef3ef}
+body.highfi-visual #highfiPrompt #hfInfoDetails:not([open]){position:absolute;right:11px;bottom:3px;margin:0;padding:0}
+body.highfi-visual #hfInfoDetails:not([open])>summary{min-height:16px;line-height:16px;font-size:10px}
+body.highfi-visual #hfInfoDetails[open]{margin-top:8px;max-height:220px}
+body.highfi-visual .hf-visual-editor-time{background:linear-gradient(90deg,#edb4a935 0 var(--hf-decision-progress),transparent var(--hf-decision-progress) 100%),#2b2426e8!important}
+body.highfi-visual #highfiPrompt [hidden]{display:none!important}
+@media(max-width:760px){body.highfi-live.highfi-visual #highfiPrompt{width:calc(var(--app-viewport-width,100vw) - 20px);min-height:88px;padding:9px 10px}body.highfi-visual #highfiPrompt .hf-alert-title{font-size:14px}body.highfi-visual #highfiPrompt #hfVisualTime{right:9px;top:10px;width:80px}body.highfi-visual #hfVisualTime b{font-size:22px}body.highfi-visual #highfiPrompt .hf-alert-head,body.highfi-visual #highfiPrompt #hfActionText,body.highfi-visual #highfiPrompt #hfDefaultRule,body.highfi-visual #hfVisualCues,body.highfi-visual #hfVisualConditions,body.highfi-visual #highfiPrompt #hfVisualPhoto{max-width:calc(100% - 90px)}body.highfi-visual #hfVisualPhoto{gap:5px}body.highfi-visual #hfVisualPhoto>span:not(.hf-v-arrow){gap:2px}body.highfi-visual #hfVisualPhoto small{font-size:10px}}

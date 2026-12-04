@@ -158,8 +158,10 @@ async function adminFixture(){
 async function testAdmin(){
  const html=fs.readFileSync('dist/admin.html','utf8');
  for(const id of ['adminArchive','adminClear'])assert(html.includes('id="'+id+'"'),'the backend exposes '+id+' as an actual control');
- const index=fs.readFileSync('dist/index.html','utf8');
- assert(index.indexOf('src="record-storage.js')>=0&&index.indexOf('src="record-storage.js')<index.indexOf('src="photo-evidence.js')&&index.indexOf('src="record-storage.js')<index.indexOf('src="cockpit.js'),'flight writers receive the shared store before they capture a lease');
+ for(const [entry,writer]of [['dist/highfi.html','cockpit-highfi.js'],['dist/legacy-text.html','cockpit.js']]){
+  const index=fs.readFileSync(entry,'utf8');
+  assert(index.indexOf('src="record-storage.js')>=0&&index.indexOf('src="record-storage.js')<index.indexOf('src="photo-evidence.js')&&index.indexOf('src="record-storage.js')<index.indexOf('src="'+writer),entry+' loads shared storage before flight writers capture a lease');
+ }
  for(const script of ['record-storage.js','photo-evidence.js','record-archive.js'])assert(html.indexOf('src="'+script)>=0&&html.indexOf('src="'+script)<html.indexOf('src="admin.js'),'backend loads '+script+' before binding its controls');
  {
   const f=await adminFixture();assert.equal(String(f.get('metricEvents').textContent),'2');assert.equal(typeof f.get('adminArchive').onclick,'function');assert.equal(typeof f.get('adminClear').onclick,'function');

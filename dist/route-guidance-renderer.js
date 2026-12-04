@@ -55,7 +55,9 @@ export function createRouteGuidanceRenderer(T){
  function setLine(key,points,style={}){
   const input=Array.isArray(points)?points:[],valid=input.length>=2&&input.every(finitePoint),color=style.color??0xffce83,opacity=style.opacity??.9,dashed=!!style.dashed;
   let holder=lines.get(key);if(!holder){const outline=new T.Mesh(new T.BufferGeometry(),material(0x12292b,.85,outlineWidth,dashed)),object=new T.Mesh(new T.BufferGeometry(),material(color,opacity,width,dashed)),node=new T.Group();outline.frustumCulled=object.frustumCulled=false;outline.renderOrder=4;object.renderOrder=5;node.add(outline,object);group.add(node);holder={node,outline,object,signature:'',style:{}};lines.set(key,holder);}
-  holder.node.visible=valid;holder.object.visible=holder.outline.visible=valid;holder.style={color,opacity,dashed,width,outlineWidth,segments:!!style.segments};if(!valid)return holder;
+  holder.valid=valid;holder.node.visible=valid;holder.object.visible=holder.outline.visible=valid;holder.style={color,opacity,dashed,width,outlineWidth,segments:!!style.segments};
+  holder.planeHeight=valid&&input.every(p=>Math.abs(p.y-input[0].y)<.01)?input[0].y:null;
+  if(!valid)return holder;
   for(const mesh of [holder.outline,holder.object])mesh.material.uniforms.uDashed.value=dashed?1:0;
   holder.object.material.uniforms.uColor.value.setHex(color);holder.object.material.uniforms.uOpacity.value=opacity;holder.outline.material.uniforms.uOpacity.value=Math.min(.85,opacity+.12);
   const signature=JSON.stringify([input.map(p=>[p.x,p.y,p.z]),!!style.segments]);if(signature!==holder.signature){holder.signature=signature;const geometry=lineGeometry(input,!!style.segments);holder.object.geometry.dispose();holder.outline.geometry.dispose();holder.object.geometry=geometry;holder.outline.geometry=geometry.clone();}
@@ -82,7 +84,18 @@ export function createRouteGuidanceRenderer(T){
   for(const[key,holder]of marks)if(!active.has(key))holder.node.visible=false;
  }
  function updateCamera(camera,viewport){
-  resolution.set(Math.max(1,viewport.width),Math.max(1,viewport.height));for(const holder of lines.values())for(const mesh of [holder.outline,holder.object])mesh.material.uniforms.uNear.value=Math.max(.001,camera.near);
+  resolution.set(Math.max(1,viewport.width),Math.max(1,viewport.height));
+  for(const holder of lines.values()){
+   // At aircraft eye level a horizontal route projects to one horizon bar,
+   // even if its real path contains several turns. Do not invent vertical
+   // offsets or screen-edge anchors to make that degenerate bar look a route.
+   // True waypoint symbols remain; a view above/below the plane restores the
+   // complete checked route, including candidate comparison in task overview.
+   const eyeLevel=holder.planeHeight!==null&&Math.abs(camera.position.y-holder.planeHeight)<.01;
+   holder.node.visible=!!holder.valid&&!eyeLevel;
+   holder.node.userData.strokeSuppressed=eyeLevel?'coplanar-eye-level':null;
+   for(const mesh of [holder.outline,holder.object])mesh.material.uniforms.uNear.value=Math.max(.001,camera.near);
+  }
  }
  function dispose(){for(const holder of [...lines.values(),...marks.values()]){for(const mesh of [holder.outline,holder.object]){mesh.geometry.dispose();mesh.material.dispose();}group.remove(holder.node);}lines.clear();marks.clear();}
  return{group,lines,marks,setLine,setNavigationMarks,updateCamera,dispose};

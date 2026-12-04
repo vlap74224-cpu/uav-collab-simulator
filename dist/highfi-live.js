@@ -1,5 +1,5 @@
 (function(root,factory){
- 'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else{root.HighfiLive=api;if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>api.mount(root));else api.mount(root);}
+ 'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else{root.HighfiLive=api;const start=()=>{if(root.CockpitRuntime&&document.body)api.mount(root);else{const notice=document.getElementById('highfiBootStatus');if(notice)notice.textContent='飞行界面未能启动，请重新加载页面。';}};if(root.CockpitRuntime&&document.body)start();else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();}
 })(typeof window!=='undefined'?window:globalThis,function(){
  'use strict';
  const finite=Number.isFinite,fmt=(n,d=1)=>finite(n)?n.toFixed(d):null;
@@ -116,8 +116,6 @@
    out.action=s.status==='running'?'航线执行中 · 已过'+visited.length+'/'+points.length+'个途经点':s.status==='manual'?(m.id?'自动导航已暂停':'尚未选择导航目标'):s.status==='complete'?'已悬停':s.freePlanning?'新路线尚未生成':s.freePanelCheck?.phase==='blocked'?'路线检查未通过':m.id?'新路线尚未执行':'地图点选终点与途经点';
    if(!dest){out.flow=out.flow.filter(x=>x.id!=='destination');out.details=[{key:'action',label:'目标与行动',rows:[{label:'状态',value:out.action}]}];return out;}
   }else if(photoFlow){out.flow=photoFlow.steps.map(x=>({id:x.id,label:x.name,state:x.state}));const done=photoFlow.steps.filter(x=>x.state==='done').length,next=photoFlow.steps.find(x=>x.state==='current');if(s.status==='running')out.title='自动巡检'+(next?' · '+next.name:'');out.action=s.status==='photo'?'已到达 · 请拍照打卡':s.photoSaving?'照片保存中':s.status==='running'?'航线执行中 · 已打卡'+done+'/'+photoFlow.steps.length:s.status==='complete'?'已打卡'+done+'/'+photoFlow.steps.length:'待确认 · 已打卡'+done+'/'+photoFlow.steps.length;}
-  else if(m.id==='N5'){out.flow=(m.resourceTasks||[]).map(t=>({id:t.id,label:t.id+(s.resourceCancelled?.includes(t.id)?' 已取消':model.phase==='choice'&&t.priority==='可选'?' 建议取消':t.priority==='必需'?' 必经':' 可选'),state:s.resourceCompleted?.includes(t.id)?'done':s.resourceCancelled?.includes(t.id)?'cancelled':'pending'}));out.flow.push({id:'destination',label:'E 降落',state:s.landed?'done':'pending'});}
-  else if(model.showCandidate){const stops=detourStops(m).filter(x=>!m.destination?.point||Math.hypot(x.point[0]-m.destination.point[0],x.point[1]-m.destination.point[1])>.5);out.flow=[{id:'origin',label:'当前位置',state:'current'},...stops.map((p,i)=>({id:'via-'+i,label:p.name,state:'pending'})),{id:'destination',label:cleanName(m.destination?.name),state:'pending'}];}
   const blockedFree=free&&(s.freePlanning||s.freeViaDragging||s.freeDestinationDragging||s.freeRouteUpdate?.phase==='planning'||s.freeRouteUpdate?.phase==='failed'||!s.freePanelCheck?.ready);
   if(reason||m.id==='N1'){
    const c=free?s.freePanelCheck:m.id==='N4'&&(s.n4Detected||s.conflictAlert)?live.check:m.id==='N2'&&(s.noFlyVisible||s.noFlyDetected)?live.draftCheck||live.spatialCheck||s.noFlyPostCheck||m.n2ExecutionCheck||m.n2Plan?.check:null,p=m.id==='N1'?e.leg:e.A||e.leg,g=p?.geometry;
@@ -167,6 +165,7 @@
   if(mounted||!win.CockpitRuntime)return;mounted=true;runtime=win.CockpitRuntime;
   const doc=win.document,make=(tag,id,textValue)=>{const x=doc.createElement(tag);if(id)x.id=id;if(textValue)x.textContent=textValue;return x;};
   doc.body.classList.add('highfi-live');
+  const boot=doc.getElementById('highfiBootStatus');if(boot)boot.hidden=true;
   const prompt=make('aside','highfiPrompt');prompt.setAttribute('role','status');prompt.setAttribute('aria-live','polite');
   const head=make('div');head.className='hf-alert-head';const icon=make('span',null,'!');icon.className='hf-warning-icon';icon.setAttribute('aria-hidden','true');const title=make('strong');title.className='hf-alert-title';const deadline=make('output','hfDecisionClock');head.append(icon,title,deadline);
   prompt.append(head,make('p','hfActionText'),make('p','hfDefaultRule'),make('div','hfTaskFlow'));doc.body.append(prompt);
@@ -182,7 +181,7 @@
   setupCamera(win,make);
   setupRouteGuidance(win,make);
   win.addEventListener('resize',()=>refresh(true));win.addEventListener('world-ready',()=>refresh(true));doc.addEventListener('click',()=>setTimeout(()=>refresh(true),0));
-  setInterval(()=>refresh(),80);refresh(true);
+  win.HighfiVisual?.mount(doc);setInterval(()=>refresh(),80);refresh(true);
  }
  function setText(el,value){if(el&&el.textContent!==value)el.textContent=value;}
  function refresh(force=false){
@@ -207,6 +206,7 @@
   if(panel)panel.hidden=!showActions;a.hidden=!!prompt.hidden||!showActions;
   for(const id of ['hfTakeManual','hfEditRoute']){const b=doc.getElementById(id);if(b)b.disabled=terminal(s)||!m&&!s.freeFlight;}
   // Action labels stay owned by the event runtime, avoiding competing refreshes.
+  winVisual(doc,visual,context,current);
  }
  function paintFlow(doc,node,items){
   if(!node)return;const signature=JSON.stringify(items);if(node.dataset.signature===signature)return;node.dataset.signature=signature;node.replaceChildren();
@@ -228,6 +228,7 @@
   const details=doc.getElementById('hfInfoDetails');details.hidden=!visual.details.some(x=>x.rows.length);if(workspace){if(details.parentElement!==ws)ws.append(details);}else if(details.parentElement!==doc.getElementById('highfiPrompt'))doc.getElementById('highfiPrompt').append(details);
   const signature=JSON.stringify(visual.details);if(details.dataset.content!==signature){details.dataset.content=signature;const body=doc.getElementById('hfInfoContent');body.replaceChildren(...visual.details.filter(x=>x.rows.length).map(group=>{const section=doc.createElement('section'),h=doc.createElement('strong');h.textContent=group.label;section.append(h);group.rows.forEach(row=>{const p=doc.createElement('p');p.textContent=row.label+'：'+row.value;section.append(p);});return section;}));}
  }
+ function winVisual(doc,visual,ctx,model){if(typeof window!=='undefined')window.HighfiVisual?.paint(doc,visual,ctx,model);}
  function findKind(v,kind){if(!v||typeof v!=='object')return null;if(v.kind===kind)return v;for(const q of Array.isArray(v)?v:Object.values(v)){const hit=findKind(q,kind);if(hit)return hit;}return null;}
  function syncRoutes(doc,ctx,model){
   const s=ctx.state,m=ctx.mission;if(!m)return;const editing=s.status==='editing',pending=['choice','planning','editing'].includes(model.phase),hide=pending&&!editing&&!model.showCandidate;
@@ -273,7 +274,7 @@
  function readyForDecision(){
   if(!runtime)return false;refresh(true);const p=document.getElementById('highfiPrompt'),accept=document.getElementById('accept');return !!(p&&!p.hidden&&p.getBoundingClientRect().width>0&&current&&['choice','editing'].includes(current.phase)&&accept&&!accept.disabled&&!accept.hidden);
  }
- function snapshot(){return current?{...current,displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
+ function snapshot(){return current?{...current,presentationVersion:'highfi-synced-4',displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
  function routeOverlay(){if(!context||!current)return null;const s=context.state,m=context.mission;if(!m)return null;const pending=['choice','planning','editing'].includes(current.phase);return {route:context.draft?.route||(pending?(current.showCandidate?m.candidateRoute:null):s.route),altitude:context.draft?.altitude??s.altitude,pending:pending&&!context.draft,progress:pending||context.draft?0:s.progress,visible:!terminal(s)};}
  function spatialClearance(ctx){
   const s=ctx.state||{},m=ctx.mission||{},reason=(ctx.mode||'l123')!=='l1';
@@ -288,20 +289,24 @@
   const a=c.measurement.from,b=c.measurement.to;if(Math.abs(Math.hypot(a.x-b.x,a.y-b.y,a.altitude-b.altitude)-c.min)>.02)return null;
   return {...c.measurement,minimum:c.min,threshold:c.threshold,interpret:true,surface:c.surface||null,entityId:c.entityId,entityType:c.entityType,entityName:c.entityName,scope:'剩余航线采样',routeSegment:Number.isInteger(c.routeSegment)?Math.max(1,c.routeSegment-offset):null,checkedAt:c.checkedAt,planVersion:s.planVersion||0,samplePosition:c.samplePosition};
  }
- function sceneOverlay(){
-  if(!context||!current)return null;const s=context.state,m=context.mission;if(!m)return null;const ctx=context,mode=ctx.mode||'l123',altitude=ctx.draft?.altitude??s.altitude,pending=['choice','planning','editing'].includes(current.phase),editing=s.status==='editing'||s.freeMapWorkspace,reason=mode!=='l1';
+ function sceneOverlay(){return context&&current?sceneFor(context,current):null;}
+ function sceneFor(ctx,model=describe(ctx)){
+  const s=ctx.state||{},m=ctx.mission;if(!m)return null;const current=model,mode=ctx.mode||'l123',altitude=ctx.draft?.altitude??s.altitude,pending=['choice','planning','editing'].includes(current.phase),editing=s.status==='editing'||s.freeMapWorkspace,reason=mode!=='l1';
   let target=m.destination?.point?{point:m.destination.point,altitude,label:cleanName(m.destination.name),kind:'destination'}:null;
   if(m.id==='N1'&&ctx.photo)target={point:ctx.photo.target||ctx.photo.point,altitude:ctx.photo.target?ctx.photo.targetAltitude??altitude:altitude,label:ctx.photo.targetName||ctx.photo.shortName||ctx.photo.name,kind:'photo'};
   if(m.id==='N4'&&mode==='l1')target=null;
   if(m.id==='N5'&&target)target={...target,kind:'landing',altitude:m.landingTargetAltitude??0,label:'E · 指定降落点'};
-  const zone=m.id==='N2'&&(s.noFlyVisible||s.noFlyDetected)?m.hazard:null,candidateRoute=ctx.draft?.route||current.showCandidate&&m.candidateRoute||null,executingRoute=tailRoute({...ctx,draft:null}),original=ctx.evidence?.original;
+  const compare=reason&&current.showCandidate&&current.phase==='choice'&&!editing;
+  const zone=m.id==='N2'&&(s.noFlyVisible||s.noFlyDetected)?m.hazard:null,candidateRoute=compare?m.candidateRoute:null,actualRoute=tailRoute({...ctx,draft:null}),executingRoute=compare?actualRoute:[],original=ctx.evidence?.original;
   const originalRoute=original?.route||m.n2Plan?.original||m.interruptedRoute||m.initialRoute||s.route||[],affectedSegments=[];
-  if(reason&&zone)for(let i=1;i<originalRoute.length;i++){const a=originalRoute[i-1],b=originalRoute[i],dx=b[0]-a[0],dy=b[1]-a[1],d=dx*dx+dy*dy,t=d?Math.max(0,Math.min(1,((zone.x-a[0])*dx+(zone.y-a[1])*dy)/d)):0;if(Math.hypot(a[0]+t*dx-zone.x,a[1]+t*dy-zone.y)<zone.r+(zone.margin||0))affectedSegments.push([a,b]);}
+  if(compare&&zone)for(let i=1;i<originalRoute.length;i++){const a=originalRoute[i-1],b=originalRoute[i],dx=b[0]-a[0],dy=b[1]-a[1],d=dx*dx+dy*dy,t=d?Math.max(0,Math.min(1,((zone.x-a[0])*dx+(zone.y-a[1])*dy)/d)):0;if(Math.hypot(a[0]+t*dx-zone.x,a[1]+t*dy-zone.y)<zone.r+(zone.margin||0))affectedSegments.push([a,b]);}
   let forecastAnchor=target&&{point:target.point,altitude:target.altitude};
   if(m.id==='N1'&&ctx.photoForecast?.point){const next=m.photoCheckpoints?.find(t=>t.id===ctx.photoForecast.target);forecastAnchor={point:next?.target||ctx.photoForecast.point,altitude:next?.target?next.targetAltitude??altitude:altitude};}
   if(m.id==='N4'&&(s.n4Detected||s.conflictAlert)&&s.traffic){const t=s.traffic,x=finite(t.x)&&finite(t.vx)&&finite(t.time)?t.x+t.vx*t.time:null,y=finite(t.y)&&finite(t.vy)&&finite(t.time)?t.y+t.vy*t.time:null;forecastAnchor=finite(x)&&finite(y)?{point:[x,y],altitude:t.altitude??altitude}:null;}
   const clearance=spatialClearance(ctx);
-  return {node:m.id,mode,phase:current.phase,altitude,target,forecastAnchor,clearance,zone,executingRoute,candidateRoute,navigationMarks:navigationMarks(ctx,current),originalRoute:reason&&zone?originalRoute:[],rerouted:m.id==='N2'&&(s.flightEvent?.phase==='executing'||!!s.noFlyBypassComplete)||m.id==='N4'&&!!(s.n4Action||s.n4Execution)||m.id==='N5'&&s.resourceDetected&&s.flightEvent?.phase==='executing',waypoints:reason&&candidateRoute?detourStops(m).filter(x=>!m.destination?.point||Math.hypot(x.point[0]-m.destination.point[0],x.point[1]-m.destination.point[1])>.5).map(x=>({...x,altitude})):[],affectedRoute:affectedSegments[0]||[],affectedSegments,pending,visible:!editing&&!terminal(s)};
+  const executing=current.phase==='executing'||s.flightEvent?.phase==='executing';
+  const prediction=ctx.live?.selected,validPoint=p=>p&&[p.x,p.y,p.altitude].every(finite),dynamicForecast=m.id==='N4'&&mode==='l123'&&!s.n4Planning&&!editing&&!terminal(s)&&(compare||executing||s.n4AvoidanceComplete)&&ctx.live?.version===(s.planVersion||0)&&finite(ctx.live?.simTime)&&validPoint(prediction?.own)&&validPoint(prediction?.target)&&finite(prediction.seconds)&&prediction.seconds>=0&&finite(prediction.distance)?{own:{...prediction.own},target:{...prediction.target},seconds:prediction.seconds,distance:prediction.distance,threshold:prediction.threshold,checkedAt:ctx.live.simTime}:null;
+  return {node:m.id,mode,phase:current.phase,altitude,target,forecastAnchor,clearance,zone,dynamicForecast,comparisonActive:compare,executingRoute,candidateRoute,overviewRoutes:[actualRoute,...(candidateRoute?[candidateRoute]:[])],navigationMarks:compare?navigationMarks(ctx,current):executing?navigationMarks(ctx,{...current,showCandidate:false}):[],originalRoute:[],rerouted:m.id==='N2'&&(s.flightEvent?.phase==='executing'||!!s.noFlyBypassComplete)||m.id==='N4'&&!!(s.n4Action||s.n4Execution)||m.id==='N5'&&s.resourceDetected&&s.flightEvent?.phase==='executing',waypoints:compare&&candidateRoute?detourStops(m).filter(x=>!m.destination?.point||Math.hypot(x.point[0]-m.destination.point[0],x.point[1]-m.destination.point[1])>.5).map(x=>({...x,altitude})):[],affectedRoute:affectedSegments[0]||[],affectedSegments,pending,visible:!editing&&!terminal(s)};
  }
  function setupCamera(win,make){
   const doc=win.document,tools=doc.querySelector('.camera-tools'),capture=doc.getElementById('capture');if(!tools||!capture)return;
@@ -314,5 +319,5 @@
   setInterval(()=>{if(recorder?.state==='recording'){const t=Math.floor((performance.now()-started)/1000);setText(timer,String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'));}},250);
   doc.body.dataset.hfCamera='photo';
  }
- return {describe,compact,clock,mount,refresh,readyForDecision,snapshot,routeOverlay,sceneOverlay,spatialClearance,navigationMarks};
+ return {describe,compact,clock,mount,refresh,readyForDecision,snapshot,routeOverlay,sceneOverlay,sceneFor,spatialClearance,navigationMarks};
 });

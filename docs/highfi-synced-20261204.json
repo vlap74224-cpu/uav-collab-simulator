@@ -1,0 +1,32 @@
+{
+  "presentationVersion": "highfi-synced-4",
+  "previousCommit": "3a0e15732c8f4e3a8fcb4a047cfa46071976c4ab",
+  "entry": "dist/highfi.html",
+  "root": "dist/index.html redirects to the current cockpit and retains query/fragment",
+  "legacyArchive": {
+    "path": "dist/legacy-text.html",
+    "originalEntrySha256": "91740eb5e3b6135e9624edd8783706b6c3a2afb4ba7944e2dc9a2c28bc4f082e"
+  },
+  "startup": "Mount the camera-style presentation immediately when the existing CockpitRuntime bridge is ready, without waiting for DOMContentLoaded blocked on world-module model loading; never silently show the legacy copilot in the new entry",
+  "mainViewRoutes": {
+    "normal": "No continuous route line in N1/N2/N4/N5 normal flight",
+    "decisionL1": "Event, actual object or restricted zone and action only; no proposed route",
+    "decisionL2L3": "Checked original/candidate comparison only while the decision is available",
+    "execution": "Comparison removed; only necessary next actual navigation mark retained",
+    "map": "Full actual route and condition-permitted candidates remain in the original map",
+    "coplanarProjection": "Real world coordinates are unchanged; hide degenerate horizon stripes when the eye and horizontal path share a plane"
+  },
+  "visualParity": {
+    "decisionL1": "No visible decision time cue",
+    "decisionL2": "Remaining fraction fills the same warning box, with no numeric countdown",
+    "decisionL3": "The same fraction plus a numeric countdown inside the box",
+    "n1": "Actual whole-task ETA inside the notice; next-leg ETA above its flow arrow; camera/store/check-in icons follow actual saving state; completed count is observed data",
+    "n4": "L3 may show actual model-predicted ownship and traffic positions at the same CPA time; no fabricated ghosts when the prediction is missing, stale-version, offscreen or occluded",
+    "nonN1Flow": "Redundant current-position/current-route/waiting-choice text strip removed",
+    "controls": "Original manual takeover, route editing, camera controls and bottom-right wheel retained"
+  },
+  "unchanged": ["flight routes and world coordinates", "safety and energy parameters", "event triggers", "decision deadline ownership", "candidate validation", "battery consumption", "automatic-execution rules", "browser-stored records and clear controls"],
+  "checks": ["test-highfi-entry.cjs", "test-highfi-boot-routes.cjs", "test-highfi-visual.cjs", "test-highfi-live.cjs", "test-highfi-compact.cjs", "test-navigation-marks-highfi.cjs", "test-route-guidance-renderer.mjs", "test-clearance-spatial-hud.mjs", "test-dynamic-forecast-spatial.mjs", "test-evidence-integration.cjs", "test-evidence-controller.cjs", "test-record-controls.cjs", "prepare-highfi.cjs"],
+  "browserVisualInspection": false,
+  "comparisonPreview": "The separate conversation preview uses the shipped pure presentation models and clearly marked example states; it is not a real-flight log or claimed browser screenshot"
+}

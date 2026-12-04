@@ -2,7 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshBVH} from 'three-mesh-bvh';
 import {createPerimeterFacadeStyler} from './perimeter-facades.js?v=facades2';
-import {createRouteGuidanceRenderer,computeRouteOverview} from './route-guidance-renderer.js?v=route-guidance-20261204';
+import {createRouteGuidanceRenderer,computeRouteOverview} from './route-guidance-renderer.js?v=route-guidance-20261204-eye-plane';
 const host=document.getElementById('flightView'),notice=document.getElementById('viewStatus');
 window.worldReady=false;let state={x:330,y:530,heading:0,altitude:60,status:'ready'},pitch=38,cameraYawOffset=0,focalLength=18,cameraRef=null,overview=false,cameraHeading=null,cameraPitch=null,lastFrame=0,viewDrag=null;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v)),focalToFov=mm=>2*Math.atan(12/mm)*180/Math.PI,cameraPose=()=>({yawOffset:cameraYawOffset,pitch,focalLength,fov:focalToFov(focalLength)}),applyFocal=()=>{if(cameraRef){cameraRef.fov=focalToFov(focalLength);cameraRef.updateProjectionMatrix()}};
@@ -180,9 +180,16 @@ try{
  .hf-world-clearance .hf-clearance-label-bg{fill:#14282ee8;stroke:none;rx:3px}
  .hf-world-clearance .hf-clearance-value{font-size:15px;font-weight:500;stroke:none;text-anchor:start}
  .hf-world-clearance .hf-clearance-requirement{font-size:12px;stroke:none;text-anchor:start}
+ .hf-world-dynamic{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+ .hf-world-dynamic[hidden]{display:none!important}
+ .hf-world-dynamic path,.hf-world-dynamic circle{fill:none;stroke:#72e2ef;stroke-width:1.5;stroke-linecap:round}
+ .hf-world-dynamic .hf-dynamic-link{stroke-width:1.2;stroke-dasharray:4 5;opacity:.8}
+ .hf-world-dynamic .hf-dynamic-own,.hf-world-dynamic .hf-dynamic-target{stroke-dasharray:3 2}
+ .hf-world-dynamic text{fill:#edf2ef;font:12px "Microsoft YaHei",sans-serif;text-anchor:middle;paint-order:stroke;stroke:#142727d9;stroke-width:3px;stroke-linejoin:round}
  `;document.head.append(spatialStyle);
  const spatialLayer=document.createElement('div');spatialLayer.className='hf-world-layer';spatialLayer.hidden=true;spatialLayer.setAttribute('aria-label','任务点与航段空间标注');document.body.append(spatialLayer);
  const svgNode=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag),clearanceRuler=svgNode('svg'),clearanceLine=svgNode('path'),clearanceTicks=svgNode('path'),clearanceMargin=svgNode('path'),clearanceText=svgNode('text'),clearanceFacade=svgNode('path'),clearanceShadow=svgNode('path'),clearanceLabel=svgNode('g'),clearanceLabelBg=svgNode('rect'),clearanceValue=svgNode('text'),clearanceRequirement=svgNode('text'),setSvgHidden=(node,value)=>node.toggleAttribute('hidden',value);clearanceRuler.classList.add('hf-world-clearance');setSvgHidden(clearanceRuler,true);clearanceRuler.setAttribute('role','img');clearanceMargin.classList.add('hf-clearance-margin');clearanceFacade.classList.add('hf-clearance-facade');clearanceShadow.classList.add('hf-clearance-shadow');clearanceLabelBg.classList.add('hf-clearance-label-bg');clearanceValue.classList.add('hf-clearance-value');clearanceRequirement.classList.add('hf-clearance-requirement');clearanceLabel.append(clearanceLabelBg,clearanceValue,clearanceRequirement);clearanceRuler.append(clearanceFacade,clearanceShadow,clearanceLine,clearanceTicks,clearanceMargin,clearanceText,clearanceLabel);spatialLayer.append(clearanceRuler);
+ const dynamicPreview=svgNode('svg'),dynamicLink=svgNode('path'),dynamicOwn=svgNode('path'),dynamicTarget=svgNode('circle'),dynamicText=svgNode('text');dynamicPreview.classList.add('hf-world-dynamic');dynamicPreview.setAttribute('role','img');dynamicLink.classList.add('hf-dynamic-link');dynamicOwn.classList.add('hf-dynamic-own');dynamicTarget.classList.add('hf-dynamic-target');dynamicTarget.setAttribute('r','7');dynamicPreview.append(dynamicLink,dynamicOwn,dynamicTarget,dynamicText);setSvgHidden(dynamicPreview,true);spatialLayer.append(dynamicPreview);
  let clearanceSight={key:'',next:0,from:false,to:false,facade:false};
  const spatialMarks=new Map(),lineObjects=routeGuidance.lines;let highfiSpace=null,nextHighfiMeasure=0,highfiViewport=null,highfiCanvasRect=null,highfiBlockers=[],forecastSize={width:228,height:52},landingKey='',landingAltitude=null,forecastLineClear=true,visibleNavigationMarks=[],overviewBoundsKey='',overviewPose=null;
  const landingRing=new T.Mesh(new T.RingGeometry(4.5,5,48),new T.MeshBasicMaterial({color:0xedf2ef,transparent:true,opacity:.8,side:T.DoubleSide,depthWrite:false}));landingRing.rotation.x=-Math.PI/2;landingRing.visible=false;scene.add(landingRing);
@@ -220,7 +227,7 @@ try{
   routeGuidance.setNavigationMarks(visibleNavigationMarks);routeGuidance.updateCamera(camera,{width:innerWidth,height:innerHeight});
  }
  function taskOverviewPose(){
-  const overlay=highfiSpace||window.HighfiLive?.sceneOverlay?.(),routes=[overlay?.executingRoute,overlay?.candidateRoute,overlay?.originalRoute].filter(Array.isArray),altitude=Number.isFinite(overlay?.altitude)?overlay.altitude:state.altitude,zone=overlay?.zone;
+  const overlay=highfiSpace||window.HighfiLive?.sceneOverlay?.(),routes=(overlay?.overviewRoutes||[overlay?.executingRoute,overlay?.candidateRoute,overlay?.originalRoute]).filter(Array.isArray),altitude=Number.isFinite(overlay?.altitude)?overlay.altitude:state.altitude,zone=overlay?.zone;
   const key=JSON.stringify([overlay?.node,overlay?.phase,routes.map(r=>r.slice(1)),zone,camera.fov,camera.aspect]);if(key===overviewBoundsKey&&overviewPose)return overviewPose;overviewBoundsKey=key;
   const points=routes.flat().filter(finitePoint).map(p=>vector({x:p[0],y:p[1],altitude}));points.push(vector(state));
   if(zone&&[zone.x,zone.y,zone.r].every(Number.isFinite)){const radius=zone.r+(zone.margin||0);for(const [dx,dy]of [[-1,-1],[-1,1],[1,-1],[1,1]])points.push(vector({x:zone.x+dx*radius,y:zone.y+dy*radius,altitude}));}
@@ -290,9 +297,29 @@ try{
   const ratio=c.threshold/c.minimum;if(ratio>=0&&ratio<=1){const ref={x:c.from.x+(c.to.x-c.from.x)*ratio,y:c.from.y+(c.to.y-c.from.y)*ratio,altitude:c.from.altitude+(c.to.altitude-c.from.altitude)*ratio},q=projectWorldPoint([ref.x,ref.y],ref.altitude);if(q){ticks+=tick(q,4);if(interpret)margin='M'+q.x+' '+q.y+'L'+b.x+' '+b.y;}}
   clearanceLine.setAttribute('d','M'+a.x+' '+a.y+'L'+b.x+' '+b.y);clearanceTicks.setAttribute('d',ticks);clearanceMargin.setAttribute('d',margin);setSvgHidden(clearanceMargin,!margin);clearanceText.setAttribute('x',x);clearanceText.setAttribute('y',y);if(clearanceText.textContent!==label)clearanceText.textContent=label;clearanceRuler.setAttribute('aria-label',label+'，当前已检查航段的实际建筑间隔');setSvgHidden(clearanceRuler,false);
  }
+ function updateDynamicForecast(overlay){
+  setSvgHidden(dynamicPreview,true);
+  const f=overlay?.dynamicForecast,valid=p=>p&&[p.x,p.y,p.altitude].every(Number.isFinite);
+  if(overlay?.node!=='N4'||overlay.visible===false||spatialMode()!=='l123'||!valid(f?.own)||!valid(f?.target)||![f.seconds,f.distance,f.threshold,f.checkedAt].every(Number.isFinite)||f.seconds<0||f.distance<0||f.threshold<=0||f.checkedAt<0)return;
+  // Both ghosts must belong to the same supplied closest-approach result.
+  // A mismatched number/pair is withdrawn; the view never recomputes motion.
+  const gap=Math.hypot(f.own.x-f.target.x,f.own.y-f.target.y,f.own.altitude-f.target.altitude);if(Math.abs(gap-f.distance)>Math.max(1e-6,gap*1e-6))return;
+  const a=projectWorldPoint([f.own.x,f.own.y],f.own.altitude),b=projectWorldPoint([f.target.x,f.target.y],f.target.altitude);if(!a||!b||!clearancePointVisible(f.own)||!clearancePointVisible(f.target))return;
+  const span=Math.hypot(b.x-a.x,b.y-a.y),viewportWidth=highfiViewport?highfiViewport.right-highfiViewport.left:0;
+  // A small, endpoint-anchored preview must not become another horizon bar.
+  // If this view cannot contain it, retain the numerical forecast elsewhere
+  // rather than clipping either ghost to a fabricated screen-edge location.
+  if(!viewportWidth||span>Math.min(320,viewportWidth*.4))return;
+  const bounds={left:Math.min(a.x,b.x)-10,right:Math.max(a.x,b.x)+10,top:Math.min(a.y,b.y)-10,bottom:Math.max(a.y,b.y)+10};if(!clearOfUi(bounds))return;
+  const label=Math.ceil(f.seconds)+'秒后 · '+f.distance.toFixed(1)+'m',width=Array.from(label).reduce((n,ch)=>n+(ch.charCodeAt(0)>255?12:7),0)+8,mx=(a.x+b.x)/2;
+  const places=[{x:mx,y:Math.min(a.y,b.y)-17},{x:mx,y:Math.max(a.y,b.y)+25}],spot=places.find(p=>clearOfUi({left:p.x-width/2,right:p.x+width/2,top:p.y-14,bottom:p.y+5}));if(!spot)return;
+  const corners=p=>'M'+(p.x-8)+' '+(p.y-3)+'V'+(p.y-8)+'H'+(p.x-3)+'M'+(p.x+3)+' '+(p.y-8)+'H'+(p.x+8)+'V'+(p.y-3)+'M'+(p.x+8)+' '+(p.y+3)+'V'+(p.y+8)+'H'+(p.x+3)+'M'+(p.x-3)+' '+(p.y+8)+'H'+(p.x-8)+'V'+(p.y+3);
+  dynamicOwn.setAttribute('d',corners(a));dynamicTarget.setAttribute('cx',b.x);dynamicTarget.setAttribute('cy',b.y);dynamicLink.setAttribute('d','M'+a.x+' '+a.y+'L'+b.x+' '+b.y);dynamicText.setAttribute('x',spot.x);dynamicText.setAttribute('y',spot.y);dynamicText.textContent=label;
+  dynamicPreview.setAttribute('data-checked-at',f.checkedAt);dynamicPreview.setAttribute('aria-label',Math.ceil(f.seconds)+'秒后同一时刻的预测位置：方括号为本机，圆环为移动飞行物，预计间隔'+f.distance.toFixed(1)+'米，要求至少'+f.threshold.toFixed(1)+'米；不是实际位置');setSvgHidden(dynamicPreview,false);
+ }
  function measureHighfiSpace(now){
   if(now<nextHighfiMeasure)return;nextHighfiMeasure=now+200;highfiSpace=window.HighfiLive?.sceneOverlay?.()||null;
-  highfiCanvasRect=renderer.domElement.getBoundingClientRect();highfiViewport=copyRect(highfiCanvasRect);clearanceRuler.setAttribute('viewBox','0 0 '+innerWidth+' '+innerHeight);const vv=window.visualViewport;if(vv&&Math.abs(vv.scale-1)<.02){highfiViewport.left=Math.max(highfiViewport.left,vv.offsetLeft);highfiViewport.top=Math.max(highfiViewport.top,vv.offsetTop);highfiViewport.right=Math.min(highfiViewport.right,vv.offsetLeft+vv.width);highfiViewport.bottom=Math.min(highfiViewport.bottom,vv.offsetTop+vv.height);}
+  highfiCanvasRect=renderer.domElement.getBoundingClientRect();highfiViewport=copyRect(highfiCanvasRect);clearanceRuler.setAttribute('viewBox','0 0 '+innerWidth+' '+innerHeight);dynamicPreview.setAttribute('viewBox','0 0 '+innerWidth+' '+innerHeight);const vv=window.visualViewport;if(vv&&Math.abs(vv.scale-1)<.02){highfiViewport.left=Math.max(highfiViewport.left,vv.offsetLeft);highfiViewport.top=Math.max(highfiViewport.top,vv.offsetTop);highfiViewport.right=Math.min(highfiViewport.right,vv.offsetLeft+vv.width);highfiViewport.bottom=Math.min(highfiViewport.bottom,vv.offsetTop+vv.height);}
   highfiBlockers=Array.from(document.querySelectorAll(spatialBlockerSelectors)).filter(el=>{const style=getComputedStyle(el);return !el.hidden&&style.display!=='none'&&style.visibility!=='hidden'&&Number(style.opacity)!==0;}).map(el=>copyRect(el.getBoundingClientRect())).filter(r=>r.right>r.left&&r.bottom>r.top);
   const target=highfiSpace?.target,isLanding=target?.kind==='landing'&&finitePoint(target.point),key=isLanding?JSON.stringify(target.point):'';
   if(key!==landingKey){landingKey=key;landingAltitude=null;if(isLanding){const queryAltitude=Math.max(Number.isFinite(target.altitude)?target.altitude:0,Number.isFinite(state.altitude)?state.altitude:60)+80,surface=window.worldLandingSurface?.({x:target.point[0],y:target.point[1],altitude:queryAltitude});if(surface&&Number.isFinite(surface.altitude))landingAltitude=surface.altitude;}}
@@ -304,8 +331,9 @@ try{
   forecastLineClear=true;const anchor=highfiSpace?.forecastAnchor;if(anchor&&finitePoint(anchor.point)&&Number.isFinite(anchor.altitude)){const origin={x:camera.position.x+450,y:camera.position.z+330,z:camera.position.y},hit=window.worldCollision?.(origin,{x:anchor.point[0],y:anchor.point[1],z:anchor.altitude});forecastLineClear=!hit||hit.t>=.985;}
  }
  function updateHighfiSpatial(now){
-  measureHighfiSpace(now);const overlay=highfiSpace,visible=spatialAllowed()&&!!overlay?.visible;spatialLayer.hidden=!visible;landingRing.visible=false;if(!visible){setSvgHidden(clearanceRuler,true);resetForecastAnchor();return;}
+  measureHighfiSpace(now);const overlay=highfiSpace,visible=spatialAllowed()&&!!overlay?.visible;spatialLayer.hidden=!visible;landingRing.visible=false;if(!visible){setSvgHidden(clearanceRuler,true);setSvgHidden(dynamicPreview,true);resetForecastAnchor();return;}
   updateClearanceRuler(overlay,now);
+  updateDynamicForecast(overlay);
   const mode=spatialMode();for(const [key,mark]of spatialMarks){if(!mark.active)continue;const hasGate=visibleNavigationMarks.some(n=>Math.hypot(n.point[0]-mark.point[0],n.point[1]-mark.point[1])<.5&&Math.abs(n.altitude-mark.altitude)<.5);mark.circle.style.visibility=hasGate?'hidden':'';if(hasGate&&key.startsWith('waypoint-')||mode==='l1'&&(key.startsWith('waypoint-')||key==='target'&&overlay.node==='N4')){mark.node.hidden=true;continue;}const p=projectWorldPoint(mark.point,mark.altitude),r=p&&{left:p.x-90,top:p.y-14,right:p.x+90,bottom:p.y+(mark.node.classList.contains('hf-world-waypoint')?14:40)};mark.node.hidden=!p||!clearOfUi(r);if(!mark.node.hidden){mark.node.style.left=p.x+'px';mark.node.style.top=p.y+'px';}}
   if(overlay.target?.kind==='landing'&&landingAltitude!==null){landingRing.visible=true;landingRing.position.copy(vector({x:overlay.target.point[0],y:overlay.target.point[1],altitude:landingAltitude+.12}));}
   const forecast=document.getElementById('highfiForecast'),anchor=overlay.forecastAnchor,p=anchor&&projectWorldPoint(anchor.point,anchor.altitude),r=p&&{left:p.x-forecastSize.width/2,top:p.y+40,right:p.x+forecastSize.width/2,bottom:p.y+40+forecastSize.height};

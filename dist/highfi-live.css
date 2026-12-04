@@ -1,4 +1,6 @@
 /* Live cockpit presentation. Task state, decisions, clocks and controls stay in the existing runtime. */
+#highfiBootStatus{position:fixed;z-index:150;top:70px;left:18px;max-width:360px;margin:0;padding:10px 14px;color:#edf3ef;background:#142628dc;border-radius:3px;font:14px/1.5 system-ui}
+#highfiBootStatus[hidden]{display:none}
 body.highfi-live {
   --hf-edge: 18px;
   --hf-map-width: 290px;
