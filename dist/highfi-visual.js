@@ -37,7 +37,6 @@
    const a=s.photoPrediction?.summary;if(future&&ended&&finite(a?.expectedSeconds)&&finite(a?.actualSeconds)){const delta=Math.round((a.actualSeconds-a.expectedSeconds)*10)/10;out.time={kind:'audit',visible:true,numeric:true,seconds:null,ratio:null,text:(delta>0?'+':'')+delta+'s',label:'航段核对',icon:'check'};}
   }else if(future&&!ended){
    if(m.id==='N2')out.conditions.push({icon:'wind',label:'风变未计',detail:'实际时间与余电可能随风况变化'});
-   if(m.id==='N4')out.conditions.push({icon:'navigation',label:'按当前运动',detail:'目标变速或转向后需重新预测'});
    if(m.id==='N5'&&visual.forecast){if(/含下降/.test(visual.forecast.condition||''))out.conditions.push({icon:'landing',label:'含下降',detail:'当前着陆预测包含下降过程'});out.conditions.push({icon:'wind',label:'风变未计',detail:'额外等待和风况变化可能改变结果'});}
   }
   if(future&&m.id!=='N1'&&!ended){

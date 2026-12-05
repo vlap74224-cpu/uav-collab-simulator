@@ -30,9 +30,9 @@
    else if(s.status==='paused'){out.title='飞行已暂停';out.action='继续飞行后恢复已确认航线';}
    else if(decision?.status==='blocked'){out.title='避让方案未通过复核';out.action='请选择有效航线或紧急降落';out.phase='blocked';}
    else if(s.n4AvoidanceComplete){out.title='避让完成';out.action=l.rejoined?'已接回原航线':'继续执行后续航段';out.phase='complete';}
-   else if(s.n4Action||s.n4Execution){out.title=decision?.source==='timeout'||s.n4Execution?.source==='timeout'?'决策超时，AI已开始避让':'正在执行避让';out.action=s.n4Action==='user'?'执行你提交的航线':'执行已确认航线';out.phase='executing';}
+   else if(s.n4Action||s.n4Execution){out.title=decision?.source==='timeout'||s.n4Execution?.source==='timeout'?'决策超时，AI已开始避让':'正在执行避让';out.action=s.n4Action==='user'?'执行你提交的航线':'';out.phase='executing';}
    else if(detected){out.title='前方出现移动飞行物';out.action=s.status==='editing'?'正在自行规划，尚未提交':s.n4Planning||!ready?'正在核验避让方案':'请选择避让方式';}
-   else{out.title=s.status==='review'?'航线待确认':'自动飞行';out.action=s.status==='review'?'确认后开始飞行':'沿已确认航线执行';}
+   else{out.title=s.status==='review'?'航线待确认':'自动飞行';out.action=s.status==='review'?'确认后开始飞行':'';}
    out.showCandidate=reason&&pending&&ready&&s.status!=='editing';
    if(reason){
     if(pending){const threshold=m.n4Options?.threshold??40,check=l.check;out.basis=s.n4Planning?'正在核验动态冲突与建筑间隔':ready?('原航线存在接近冲突；'+(m.n4Plan.choice||'绕行并接回原航线')+(finite(check?.min)?'；建筑间隔'+fmt(check.min)+'m':'')):(check?.errors?.[0]||m.n4PlanError||'避让路线检查中')+'；间隔要求'+threshold+'m';}
@@ -56,7 +56,7 @@
    const changed=!!(s.noFlyVisible||s.noFlyDetected),pending=changed&&['detected','proposal','rejected'].includes(s.flightEvent?.phase)&&!terminal(s),ready=!!(m.n2Plan&&!s.noFlyPlanning&&!s.noFlyPlanError&&m.n2Plan.check?.valid!==false);
    out.warning=pending;out.phase=pending?(s.noFlyPlanning?'planning':s.status==='editing'?'editing':'choice'):s.flightEvent?.phase==='executing'?'executing':'normal';
    out.title=terminal(s)?'本段飞行完成':pending?'前方新增临时禁飞区':s.noFlyBypassComplete?'已绕过禁飞区':s.flightEvent?.phase==='executing'?(s.noFlyDecision?.resolvedBy==='timeout'?'决策超时，AI已改道':'正在执行绕行'):'自动飞行';
-   out.action=pending?s.status==='editing'?'正在修改航线，尚未提交':s.noFlyPlanning?'正在计算绕行方案':s.noFlyDecision?.status==='rejected'?'默认改道已取消，保护处置中':'是否允许更改航线？':s.status==='review'?'确认后开始飞行':'沿已确认航线执行';
+   out.action=pending?s.status==='editing'?'正在修改航线，尚未提交':s.noFlyPlanning?'正在计算绕行方案':s.noFlyDecision?.status==='rejected'?'默认改道已取消，保护处置中':'是否允许更改航线？':s.status==='review'?'确认后开始飞行':'';
    out.showCandidate=reason&&pending&&ready&&s.status!=='editing';
    if(reason)out.basis=pending?(ready?'原航线受禁飞区影响；'+(m.n2Plan.choice||'候选路线从边界外绕行')+(finite(m.n2Plan.check?.min)?'；建筑间隔'+fmt(m.n2Plan.check.min)+'m':''):'绕行通行检查中'):brief(ctx,'reason',130);
    if(future){const f=l.suggested;if(!terminal(s)&&f&&finite(f.seconds)&&finite(f.endBattery))out.projection='抵达约'+time(f.seconds)+'，余电'+fmt(f.endBattery)+'%；按当前速度估计，未计风况变化';else out.projection=brief(ctx,'projection',155);}
@@ -228,7 +228,7 @@
   const details=doc.getElementById('hfInfoDetails');details.hidden=!visual.details.some(x=>x.rows.length);if(workspace){if(details.parentElement!==ws)ws.append(details);}else if(details.parentElement!==doc.getElementById('highfiPrompt'))doc.getElementById('highfiPrompt').append(details);
   const signature=JSON.stringify(visual.details);if(details.dataset.content!==signature){details.dataset.content=signature;const body=doc.getElementById('hfInfoContent');body.replaceChildren(...visual.details.filter(x=>x.rows.length).map(group=>{const section=doc.createElement('section'),h=doc.createElement('strong');h.textContent=group.label;section.append(h);group.rows.forEach(row=>{const p=doc.createElement('p');p.textContent=row.label+'：'+row.value;section.append(p);});return section;}));}
  }
- function winVisual(doc,visual,ctx,model){if(typeof window!=='undefined')window.HighfiVisual?.paint(doc,visual,ctx,model);}
+ function winVisual(doc,visual,ctx,model){if(typeof window!=='undefined'){window.HighfiVisual?.paint(doc,visual,ctx,model);window.RouteComparisonHud?.paint(doc,ctx,sceneFor(ctx,model),window.RouteComparisonPlan);}}
  function findKind(v,kind){if(!v||typeof v!=='object')return null;if(v.kind===kind)return v;for(const q of Array.isArray(v)?v:Object.values(v)){const hit=findKind(q,kind);if(hit)return hit;}return null;}
  function syncRoutes(doc,ctx,model){
   const s=ctx.state,m=ctx.mission;if(!m)return;const editing=s.status==='editing',pending=['choice','planning','editing'].includes(model.phase),hide=pending&&!editing&&!model.showCandidate;
@@ -248,7 +248,7 @@
   doc.body.dataset.hfRerouted=rerouted?'true':'false';
   const legend=doc.querySelector('.route-legend');if(legend){
    const comparison=model.phase==='choice'&&model.showCandidate&&ctx.mode!=='l1';
-   const items=[...(comparison?[{kind:'note',text:'航线平面示意'}]:[]),{kind:rerouted?'rerouted':'executing',text:comparison?'原航线':s.status==='review'?'待确认航线':rerouted?'执行绕行':'执行航线'}];
+   const items=[{kind:rerouted?'rerouted':'executing',text:comparison?'原航线':s.status==='review'?'待确认航线':rerouted?'执行绕行':'执行航线'}];
    if(!suppressCandidate&&candidatePoints)items.push({kind:'candidate',text:editing?'编辑航线':pending?'建议路线':'待确认航线'});
    items.push({kind:'flown',text:'已飞轨迹'});
    const signature=JSON.stringify(items);if(legend.dataset.hfKey!==signature){legend.dataset.hfKey=signature;legend.replaceChildren(...items.map(item=>{const row=doc.createElement('span'),swatch=doc.createElement('i');row.className='hf-route-key';swatch.dataset.routeKind=item.kind;swatch.setAttribute('aria-hidden','true');row.append(swatch,doc.createTextNode(item.text));return row;}));}
@@ -275,7 +275,7 @@
  function readyForDecision(){
   if(!runtime)return false;refresh(true);const p=document.getElementById('highfiPrompt'),accept=document.getElementById('accept');return !!(p&&!p.hidden&&p.getBoundingClientRect().width>0&&current&&['choice','editing'].includes(current.phase)&&accept&&!accept.disabled&&!accept.hidden);
  }
- function snapshot(){return current?{...current,presentationVersion:'highfi-plan-icons-5',displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
+ function snapshot(){return current?{...current,presentationVersion:'highfi-centered-plan-6',displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
  function routeOverlay(){if(!context||!current)return null;const s=context.state,m=context.mission;if(!m)return null;const pending=['choice','planning','editing'].includes(current.phase);return {route:context.draft?.route||(pending?(current.showCandidate?m.candidateRoute:null):s.route),altitude:context.draft?.altitude??s.altitude,pending:pending&&!context.draft,progress:pending||context.draft?0:s.progress,visible:!terminal(s)};}
  function spatialClearance(ctx){
   const s=ctx.state||{},m=ctx.mission||{},reason=(ctx.mode||'l123')!=='l1';

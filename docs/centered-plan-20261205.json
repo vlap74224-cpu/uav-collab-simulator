@@ -1,0 +1,23 @@
+{
+  "presentationVersion": "highfi-centered-plan-6",
+  "previousCommit": "0008beee65edcd44cdc4bdfce1acdf25e10336a1",
+  "entry": "dist/highfi.html",
+  "changes": [
+    "Remove redundant confirmed-route and current-motion status phrases",
+    "Ready L2/L3 decisions use an explicitly labelled heading-up route comparison",
+    "Original and recommended paths share the actual viewport-centre ownship anchor and one uniform scale",
+    "Use actual remaining coordinates; crop only an exactly shared suffix after its rejoin",
+    "Use 5px orange solid and cyan dashed strokes with a restrained 8px contrast outline",
+    "Withdraw old ground-projected comparison paths and redundant CPA ghosts while the centred comparison is visible",
+    "Keep the real traffic warning, full geographic map and original controls"
+  ],
+  "gates": "No main-view route plan in normal flight, L1, unresolved planning, editing, execution, terminal states or explicit world overview",
+  "heading": "Actual smoothed display heading, then sampled position heading; never a fabricated zero",
+  "unchanged": ["flight physics", "world coordinates", "safety checks", "battery consumption", "event timing", "decision deadlines", "automatic execution", "stored participant records", "legacy text archive"],
+  "browserInspection": {
+    "actualSoftware": ["N4 ready choice at 1280x720", "N4 ready choice at 1024x820", "centred origin confirmed from rendered SVG and viewport bounds", "redundant text absent", "physical traffic warning retained"],
+    "preview": "N4 choice L3 rendered and inspected separately; correct dock and shared route source",
+    "scope": "Local serving of the same files published to Pages; no claim of actual iPad hardware testing"
+  },
+  "checks": ["test-highfi-entry.cjs", "test-highfi-boot-routes.cjs", "test-highfi-live.cjs", "test-highfi-visual.cjs", "test-highfi-compact.cjs", "test-route-comparison-plan.cjs", "test-route-comparison-hud.cjs", "test-decision-route-footprint.mjs", "test-navigation-marks-highfi.cjs", "test-dynamic-forecast-spatial.mjs", "test-clearance-spatial-hud.mjs", "test-evidence-controller.cjs", "test-evidence-integration.cjs", "test-synced-preview.cjs", "test-synced-preview-dom.ps1", "prepare-highfi.cjs"]
+}

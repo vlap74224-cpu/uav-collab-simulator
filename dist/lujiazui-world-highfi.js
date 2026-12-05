@@ -218,7 +218,8 @@ try{
  function highfiRoute(){
   const overlay=highfiSpace;visibleNavigationMarks=[];if(!spatialAllowed()||!overlay?.visible){highfiRouteGroup.visible=false;routeGuidance.setNavigationMarks([]);return;}highfiRouteGroup.visible=true;
   const mode=spatialMode(),route=(overlay.executingRoute||[]).filter(finitePoint),candidate=mode!=='l1'&&(overlay.candidateRoute||[]).filter(finitePoint),affected=mode!=='l1'?(overlay.affectedSegments||[overlay.affectedRoute]).filter(s=>Array.isArray(s)&&s.length===2&&s.every(finitePoint)):[],rerouted=!!overlay.rerouted||overlay.node==='N2'&&overlay.phase==='executing',original=mode!=='l1'&&rerouted?(overlay.originalRoute||[]).filter(finitePoint):[];
-  const planProjection=isRoutePlanPreview({...overlay,mode},overview);highfiRouteGroup.userData={representation:planProjection?'horizontal-route-plan':'actual-flight-route',comparisonActive:!!overlay.comparisonActive};
+  const planProjection=isRoutePlanPreview({...overlay,mode},overview);highfiRouteGroup.userData={representation:planProjection?'screen-route-plan':'actual-flight-route',comparisonActive:!!overlay.comparisonActive};
+  if(planProjection){for(const key of ['original','executing','candidate','affected'])setSpatialLine(key,null,overlay.altitude,key);routeGuidance.setNavigationMarks([]);highfiRouteGroup.visible=false;return;}
   setSpatialLine('original',original.length>1?original:null,overlay.altitude,'original',planProjection);setSpatialLine('executing',route.length>1?route:null,overlay.altitude,rerouted?'rerouted':'executing',planProjection);setSpatialLine('candidate',candidate?.length>1?candidate:null,overlay.altitude,'candidate',planProjection);setSpatialLine('affected',affected.length?affected:null,overlay.altitude,'affected',planProjection);
   for(const mark of (planProjection?[]:overlay.navigationMarks||[]).slice(0,2).sort((a,b)=>(b.source==='candidate')-(a.source==='candidate'))){
    if(!finitePoint(mark.point)||mode==='l1'&&mark.source==='candidate')continue;const altitude=Number.isFinite(mark.altitude)?mark.altitude:overlay.altitude,point={x:mark.point[0],y:mark.point[1],altitude},p=projectWorldPoint(mark.point,altitude),bounds=p&&{left:p.x-21,right:p.x+21,top:p.y-27,bottom:p.y+27};
@@ -300,6 +301,7 @@ try{
  }
  function updateDynamicForecast(overlay){
   setSvgHidden(dynamicPreview,true);
+  if(overlay?.comparisonActive&&overlay.phase==='choice')return;
   const f=overlay?.dynamicForecast,valid=p=>p&&[p.x,p.y,p.altitude].every(Number.isFinite);
   if(overlay?.node!=='N4'||overlay.visible===false||spatialMode()!=='l123'||!valid(f?.own)||!valid(f?.target)||![f.seconds,f.distance,f.threshold,f.checkedAt].every(Number.isFinite)||f.seconds<0||f.distance<0||f.threshold<=0||f.checkedAt<0)return;
   // Both ghosts must belong to the same supplied closest-approach result.
@@ -344,6 +346,7 @@ try{
  const invalidateHighfiMeasure=()=>nextHighfiMeasure=0;addEventListener('resize',invalidateHighfiMeasure);window.visualViewport?.addEventListener('resize',invalidateHighfiMeasure);window.visualViewport?.addEventListener('scroll',invalidateHighfiMeasure);document.addEventListener('click',()=>setTimeout(invalidateHighfiMeasure,0));
  // Optional read-only bridge for other target labels; it never changes the view.
  window.flightView.projectPoint=({point,altitude=0}={})=>projectWorldPoint(point,altitude);
+ window.flightView.isOverview=()=>overview;
 
  function draw(now){requestAnimationFrame(draw);const pos=vector(state),targetHeading=(state.heading+cameraYawOffset)*Math.PI/180,dt=lastFrame?Math.min(.1,(now-lastFrame)/1000):0;lastFrame=now;
   cameraHeading=cameraHeading===null?targetHeading:FlightControls.smoothHeading(cameraHeading,targetHeading,dt*(state.cameraTrackingRate||1),95,5);const heading=cameraHeading,targetPitch=pitch*Math.PI/180;
