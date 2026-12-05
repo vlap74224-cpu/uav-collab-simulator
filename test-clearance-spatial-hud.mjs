@@ -6,7 +6,7 @@ import {registerHooks} from 'node:module';
 registerHooks({resolve(s,c,next){if(s==='three')return{url:new URL('./dist/vendor/three.module.min.js',import.meta.url).href,shortCircuit:true};return next(s,c);}});
 const T=await import('./dist/vendor/three.module.min.js');
 const {MeshBVH}=await import('./dist/vendor/three-mesh-bvh.module.js');
-const {createRouteGuidanceRenderer}=await import('./dist/route-guidance-renderer.js');
+const {createRouteGuidanceRenderer,isRoutePlanPreview}=await import('./dist/route-guidance-renderer.js');
 const source=fs.readFileSync(new URL('./dist/lujiazui-world-highfi.js',import.meta.url),'utf8');
 const start=source.indexOf(' function clearancePointVisible('),end=source.indexOf(' function measureHighfiSpace(',start);
 assert(start>=0&&end>start,'exercise the actual shipped visibility, projection and clearance drawing functions');
@@ -70,7 +70,7 @@ console.log('PASS visible/occluded/terminal/same-entity-far-face rays, exact pro
 const routeStart=source.indexOf(' function setSpatialLine('),routeEnd=source.indexOf(' function resetForecastAnchor(',routeStart);
 assert(routeStart>=0&&routeEnd>routeStart);
 const guidance=createRouteGuidanceRenderer(T);
-Object.assign(context,{routeGuidance:guidance,lineObjects:guidance.lines,highfiRouteGroup:guidance.group,visibleNavigationMarks:[],innerWidth:1000,innerHeight:650,spatialAllowed:()=>true,finitePoint:p=>Array.isArray(p)&&p.length>=2&&p.every(Number.isFinite),highfiSpace:{node:'N2',mode:'l12',phase:'choice',pending:true,visible:true,altitude:60,executingRoute:[[450,330],[470,330]],candidateRoute:[[450,330],[465,345],[470,330]],originalRoute:[[450,330],[470,330]],affectedSegments:[[[455,330],[460,330]]]}});
+Object.assign(context,{routeGuidance:guidance,lineObjects:guidance.lines,highfiRouteGroup:guidance.group,visibleNavigationMarks:[],innerWidth:1000,innerHeight:650,spatialAllowed:()=>true,isRoutePlanPreview,overview:false,finitePoint:p=>Array.isArray(p)&&p.length>=2&&p.every(Number.isFinite),highfiSpace:{node:'N2',mode:'l12',phase:'choice',pending:true,visible:true,altitude:60,executingRoute:[[450,330],[470,330]],candidateRoute:[[450,330],[465,345],[470,330]],originalRoute:[[450,330],[470,330]],affectedSegments:[[[455,330],[460,330]]]}});
 vm.runInContext(source.slice(routeStart,routeEnd),context);context.mode='l12';context.highfiRoute();
 assert.equal(context.lineObjects.get('executing').object.material.uniforms.uColor.value.getHex(),0xffce83,'unconfirmed candidate never recolours the actually executing original route');
 assert.equal(context.lineObjects.get('candidate').object.material.uniforms.uColor.value.getHex(),0x72e2ef);

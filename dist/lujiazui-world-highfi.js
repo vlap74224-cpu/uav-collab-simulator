@@ -2,7 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshBVH} from 'three-mesh-bvh';
 import {createPerimeterFacadeStyler} from './perimeter-facades.js?v=facades2';
-import {createRouteGuidanceRenderer,computeRouteOverview} from './route-guidance-renderer.js?v=route-guidance-20261204-eye-plane';
+import {createRouteGuidanceRenderer,computeRouteOverview,isRoutePlanPreview} from './route-guidance-renderer.js?v=decision-plan-footprint1';
 const host=document.getElementById('flightView'),notice=document.getElementById('viewStatus');
 window.worldReady=false;let state={x:330,y:530,heading:0,altitude:60,status:'ready'},pitch=38,cameraYawOffset=0,focalLength=18,cameraRef=null,overview=false,cameraHeading=null,cameraPitch=null,lastFrame=0,viewDrag=null;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v)),focalToFov=mm=>2*Math.atan(12/mm)*180/Math.PI,cameraPose=()=>({yawOffset:cameraYawOffset,pitch,focalLength,fov:focalToFov(focalLength)}),applyFocal=()=>{if(cameraRef){cameraRef.fov=focalToFov(focalLength);cameraRef.updateProjectionMatrix()}};
@@ -210,16 +210,17 @@ try{
   let mark=spatialMarks.get(key);if(!mark){const node=document.createElement('div'),circle=document.createElement('span'),name=document.createElement('span');node.className='hf-world-tag';circle.className='hf-world-symbol';name.className='hf-world-name';node.append(circle,name);node.hidden=true;spatialLayer.append(node);mark={node,circle,name};spatialMarks.set(key,mark);}
   mark.node.className='hf-world-tag hf-world-'+kind;if(mark.name.textContent!==label)mark.name.textContent=label;if(mark.circle.textContent!==symbol)mark.circle.textContent=symbol;mark.node.setAttribute('aria-label',label||symbol);return mark;
  }
- function setSpatialLine(key,segments,altitude,kind){
+ function setSpatialLine(key,segments,altitude,kind,planProjection=false){
   const color=kind==='candidate'||kind==='rerouted'?0x72e2ef:kind==='affected'?0xef7777:0xffce83,opacity=kind==='original'?.5:kind==='affected'||kind==='candidate'||kind==='rerouted'?.94:.8;
   const valid=segments?.length&&Number.isFinite(altitude),points=valid?(kind==='affected'?segments.flat():segments).map(p=>vector({x:p[0],y:p[1],altitude})):[];
-  routeGuidance.setLine(key,points,{color,opacity,dashed:kind==='candidate',segments:kind==='affected'});
+  routeGuidance.setLine(key,points,{color,opacity,dashed:kind==='candidate',segments:kind==='affected',planProjection,projectionPlaneY:.2});
  }
  function highfiRoute(){
   const overlay=highfiSpace;visibleNavigationMarks=[];if(!spatialAllowed()||!overlay?.visible){highfiRouteGroup.visible=false;routeGuidance.setNavigationMarks([]);return;}highfiRouteGroup.visible=true;
   const mode=spatialMode(),route=(overlay.executingRoute||[]).filter(finitePoint),candidate=mode!=='l1'&&(overlay.candidateRoute||[]).filter(finitePoint),affected=mode!=='l1'?(overlay.affectedSegments||[overlay.affectedRoute]).filter(s=>Array.isArray(s)&&s.length===2&&s.every(finitePoint)):[],rerouted=!!overlay.rerouted||overlay.node==='N2'&&overlay.phase==='executing',original=mode!=='l1'&&rerouted?(overlay.originalRoute||[]).filter(finitePoint):[];
-  setSpatialLine('original',original.length>1?original:null,overlay.altitude,'original');setSpatialLine('executing',route.length>1?route:null,overlay.altitude,rerouted?'rerouted':'executing');setSpatialLine('candidate',candidate?.length>1?candidate:null,overlay.altitude,'candidate');setSpatialLine('affected',affected.length?affected:null,overlay.altitude,'affected');
-  for(const mark of (overlay.navigationMarks||[]).slice(0,2).sort((a,b)=>(b.source==='candidate')-(a.source==='candidate'))){
+  const planProjection=isRoutePlanPreview({...overlay,mode},overview);highfiRouteGroup.userData={representation:planProjection?'horizontal-route-plan':'actual-flight-route',comparisonActive:!!overlay.comparisonActive};
+  setSpatialLine('original',original.length>1?original:null,overlay.altitude,'original',planProjection);setSpatialLine('executing',route.length>1?route:null,overlay.altitude,rerouted?'rerouted':'executing',planProjection);setSpatialLine('candidate',candidate?.length>1?candidate:null,overlay.altitude,'candidate',planProjection);setSpatialLine('affected',affected.length?affected:null,overlay.altitude,'affected',planProjection);
+  for(const mark of (planProjection?[]:overlay.navigationMarks||[]).slice(0,2).sort((a,b)=>(b.source==='candidate')-(a.source==='candidate'))){
    if(!finitePoint(mark.point)||mode==='l1'&&mark.source==='candidate')continue;const altitude=Number.isFinite(mark.altitude)?mark.altitude:overlay.altitude,point={x:mark.point[0],y:mark.point[1],altitude},p=projectWorldPoint(mark.point,altitude),bounds=p&&{left:p.x-21,right:p.x+21,top:p.y-27,bottom:p.y+27};
    if(!p||!clearOfUi(bounds)||visibleNavigationMarks.some(n=>Math.abs(n.screenPoint.x-p.x)<42&&Math.abs(n.screenPoint.y-p.y)<54)||!clearancePointVisible(point))continue;
    visibleNavigationMarks.push({...mark,altitude,screenPoint:p,position:vector(point),color:mark.source==='candidate'||rerouted?0x72e2ef:0xffce83});
@@ -325,7 +326,7 @@ try{
   if(key!==landingKey){landingKey=key;landingAltitude=null;if(isLanding){const queryAltitude=Math.max(Number.isFinite(target.altitude)?target.altitude:0,Number.isFinite(state.altitude)?state.altitude:60)+80,surface=window.worldLandingSurface?.({x:target.point[0],y:target.point[1],altitude:queryAltitude});if(surface&&Number.isFinite(surface.altitude))landingAltitude=surface.altitude;}}
   const active=new Set();if(target&&finitePoint(target.point)){const mark=spatialMark('target',isLanding?'landing':'target',String(target.label||''),isLanding?'E':'');mark.point=target.point;mark.altitude=isLanding?landingAltitude:target.altitude??highfiSpace.altitude;active.add('target');}
   if(highfiSpace?.zone){const zone=highfiSpace.zone,mark=spatialMark('zone','zone','临时禁飞区');mark.point=[zone.x,zone.y];mark.altitude=Number.isFinite(highfiSpace.altitude)?highfiSpace.altitude:60;active.add('zone');}
-  if(highfiSpace?.mode!=='l1')for(const [i,point]of (highfiSpace?.waypoints||[]).entries()){if(!finitePoint(point.point))continue;const key='waypoint-'+i,mark=spatialMark(key,'waypoint',String(point.label||''),String(point.label||i+1).replace(/[^0-9A-Za-z]/g,'').slice(0,3)||String(i+1));mark.point=point.point;mark.altitude=point.altitude??highfiSpace.altitude;active.add(key);}
+  if(highfiSpace?.mode!=='l1'&&!isRoutePlanPreview({...highfiSpace,mode:spatialMode()},overview))for(const [i,point]of (highfiSpace?.waypoints||[]).entries()){if(!finitePoint(point.point))continue;const key='waypoint-'+i,mark=spatialMark(key,'waypoint',String(point.label||''),String(point.label||i+1).replace(/[^0-9A-Za-z]/g,'').slice(0,3)||String(i+1));mark.point=point.point;mark.altitude=point.altitude??highfiSpace.altitude;active.add(key);}
   for(const [key,mark]of spatialMarks){mark.active=active.has(key);if(!mark.active)mark.node.hidden=true;}
   const forecast=document.getElementById('highfiForecast');if(forecast&&!forecast.hidden){const r=forecast.getBoundingClientRect();if(r.width>0)forecastSize={width:r.width,height:r.height||52};}
   forecastLineClear=true;const anchor=highfiSpace?.forecastAnchor;if(anchor&&finitePoint(anchor.point)&&Number.isFinite(anchor.altitude)){const origin={x:camera.position.x+450,y:camera.position.z+330,z:camera.position.y},hit=window.worldCollision?.(origin,{x:anchor.point[0],y:anchor.point[1],z:anchor.altitude});forecastLineClear=!hit||hit.t>=.985;}

@@ -8,7 +8,7 @@
  function icon(doc,name){const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');for(const[k,v]of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'}))svg.setAttribute(k,v);svg.classList.add('hf-v-icon');for(const[tag,attrs]of paths[name]||paths.navigation){const node=doc.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(attrs))node.setAttribute(k,v);svg.append(node);}return svg;}
  function model(ctx={},visual={},current={}){
   const s=ctx.state||{},m=ctx.mission||{},mode=ctx.mode||'l123',future=mode==='l123',reason=mode!=='l1',ended=['complete','collision'].includes(s.status)||!!s.landed;
-  const out={mode,node:m.id||null,icon:m.id==='N1'?(s.status==='photo'?'camera':ended?'check':'navigation'):m.id==='N2'?'ban':m.id==='N4'?'plane':m.id==='N5'?(s.landing||s.landed?'landing':'battery'):'navigation',title:visual.title||current.title||'',cues:[],conditions:[],photoFlow:[],time:null,decision:null,legEta:null,hideAction:false,hideFloatForecast:m.id==='N1',source:null};
+  const out={mode,node:m.id||null,icon:m.id==='N1'?(s.status==='photo'?'camera':ended?'check':'navigation'):m.id==='N2'?'ban':m.id==='N4'?'plane':m.id==='N5'?(s.landing||s.landed?'landing':'battery'):'navigation',title:visual.title||current.title||'',cues:[],conditions:[],forecastChips:[],photoFlow:[],time:null,decision:null,legEta:null,hideAction:false,hideFloatForecast:true,source:null};
   const d=m.id==='N4'?s.n4Decision:m.id==='N2'?s.noFlyDecision:s.resourceDecision;
   if(!ended&&d?.status==='active'&&current.clock?.active){
    let remaining=null,total=null;
@@ -40,13 +40,24 @@
    if(m.id==='N4')out.conditions.push({icon:'navigation',label:'按当前运动',detail:'目标变速或转向后需重新预测'});
    if(m.id==='N5'&&visual.forecast){if(/含下降/.test(visual.forecast.condition||''))out.conditions.push({icon:'landing',label:'含下降',detail:'当前着陆预测包含下降过程'});out.conditions.push({icon:'wind',label:'风变未计',detail:'额外等待和风况变化可能改变结果'});}
   }
+  if(future&&m.id!=='N1'&&!ended){
+   const f=visual.forecast;
+   if(s.status==='paused'){out.forecastChips=[{icon:'pause',label:'预测暂停'}];out.conditions=[];}
+   else if(s.status==='manual'){out.forecastChips=[{icon:'navigation',label:'手动控制'}];out.conditions=[];}
+   else if(!f||f.pending||!finite(f.seconds)){out.forecastChips=[{icon:'clock',label:'待更新'}];}
+   else{
+    out.forecastChips.push({icon:f.landing?'landing':'clock',label:f.target==='最近接近'?(f.seconds<=.05?'此刻最近':Math.ceil(f.seconds)+'s 后最近'):(f.landing?'着陆 ':'到达 ')+duration(f.seconds)});
+    const gap=m.id==='N4'?ctx.live?.selected?.distance:null;
+    if(f.target==='最近接近'&&finite(gap)&&gap>=0)out.forecastChips.push({icon:'route',label:gap.toFixed(1)+'m',detail:'同一时刻的预计最近间隔'});
+   }
+  }
   return out;
  }
  const setText=(el,value)=>{if(el&&el.textContent!==value)el.textContent=value;};
  function mount(doc){
   const prompt=doc.getElementById('highfiPrompt');if(!prompt)return;if(doc.getElementById('hfVisualFill'))return;doc.body.classList.add('highfi-visual');
-  const make=(tag,id)=>{const n=doc.createElement(tag);n.id=id;return n;},fill=make('span','hfVisualFill'),time=make('div','hfVisualTime'),cues=make('div','hfVisualCues'),conditions=make('div','hfVisualConditions'),photo=make('div','hfVisualPhoto');
-  fill.setAttribute('aria-hidden','true');fill.hidden=time.hidden=cues.hidden=conditions.hidden=photo.hidden=true;prompt.prepend(fill);time.append(icon(doc,'clock'),make('b','hfVisualTimeValue'),make('small','hfVisualTimeLabel'));prompt.append(time,cues,photo,conditions);
+  const make=(tag,id)=>{const n=doc.createElement(tag);n.id=id;return n;},fill=make('span','hfVisualFill'),time=make('div','hfVisualTime'),cues=make('div','hfVisualCues'),conditions=make('div','hfVisualConditions'),photo=make('div','hfVisualPhoto'),prediction=make('div','hfVisualForecast');
+  fill.setAttribute('aria-hidden','true');fill.hidden=time.hidden=cues.hidden=conditions.hidden=photo.hidden=prediction.hidden=true;prediction.setAttribute('aria-label','预期结果');prompt.prepend(fill);time.append(icon(doc,'clock'),make('b','hfVisualTimeValue'),make('small','hfVisualTimeLabel'));prompt.append(time,cues,photo,prediction,conditions);
  }
  function paintChips(doc,node,items){if(!node)return;node.hidden=!items.length;const key=JSON.stringify(items);if(node.dataset.key===key)return;node.dataset.key=key;node.replaceChildren(...items.map(item=>{const span=doc.createElement('span'),label=doc.createElement('span');span.append(icon(doc,item.icon),label);label.textContent=item.label;if(item.detail)span.title=item.detail;return span;}));}
  function paint(doc,visual,ctx,current){
@@ -59,7 +70,7 @@
   const headIcon=prompt.querySelector('.hf-warning-icon');if(headIcon&&headIcon.dataset.icon!==v.icon){headIcon.dataset.icon=v.icon;headIcon.replaceChildren(icon(doc,v.icon));}
   setText(prompt.querySelector('.hf-alert-title'),v.title);
   const action=doc.getElementById('hfActionText');if(action)action.hidden=v.hideAction;
-  paintChips(doc,doc.getElementById('hfVisualCues'),v.photoFlow.length?[]:v.cues);paintChips(doc,doc.getElementById('hfVisualConditions'),v.conditions);
+  paintChips(doc,doc.getElementById('hfVisualCues'),v.photoFlow.length?[]:v.cues);paintChips(doc,doc.getElementById('hfVisualConditions'),v.conditions);paintChips(doc,doc.getElementById('hfVisualForecast'),v.forecastChips);
   const flow=doc.getElementById('hfVisualPhoto');flow.hidden=!v.photoFlow.length;const key=JSON.stringify(v.photoFlow);if(flow.dataset.key!==key){flow.dataset.key=key;flow.replaceChildren();v.photoFlow.forEach((item,i)=>{if(i){const a=doc.createElement('span');a.className='hf-v-arrow';a.textContent='→';a.setAttribute('aria-hidden','true');flow.append(a);}const step=doc.createElement('span'),label=doc.createElement('small');step.dataset.state=item.state;step.append(icon(doc,item.icon),label);label.textContent=item.label;flow.append(step);});flow.setAttribute('aria-label',v.photoFlow.map(x=>x.label).join('，')+'；保存成功后才计数');}
   const forecast=doc.getElementById('highfiForecast');if(v.hideFloatForecast&&forecast)forecast.hidden=true;
   for(const n of doc.querySelectorAll('#hfTaskFlow .hf-leg-eta'))n.remove();

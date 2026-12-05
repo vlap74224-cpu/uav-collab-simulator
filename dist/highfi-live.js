@@ -247,8 +247,9 @@
   const rerouted=m.id==='N2'&&(s.flightEvent?.phase==='executing'||!!s.noFlyBypassComplete)||m.id==='N4'&&!!(s.n4Action||s.n4Execution)||m.id==='N5'&&s.resourceDetected&&s.flightEvent?.phase==='executing';
   doc.body.dataset.hfRerouted=rerouted?'true':'false';
   const legend=doc.querySelector('.route-legend');if(legend){
-   const items=[{kind:rerouted?'rerouted':'executing',text:s.status==='review'?'待确认航线':rerouted?'执行绕行':'执行航线'}];
-   if(!suppressCandidate&&candidatePoints)items.push({kind:'candidate',text:editing?'编辑航线':pending&&['N2','N4'].includes(m.id)?'建议绕行':'待确认航线'});
+   const comparison=model.phase==='choice'&&model.showCandidate&&ctx.mode!=='l1';
+   const items=[...(comparison?[{kind:'note',text:'航线平面示意'}]:[]),{kind:rerouted?'rerouted':'executing',text:comparison?'原航线':s.status==='review'?'待确认航线':rerouted?'执行绕行':'执行航线'}];
+   if(!suppressCandidate&&candidatePoints)items.push({kind:'candidate',text:editing?'编辑航线':pending?'建议路线':'待确认航线'});
    items.push({kind:'flown',text:'已飞轨迹'});
    const signature=JSON.stringify(items);if(legend.dataset.hfKey!==signature){legend.dataset.hfKey=signature;legend.replaceChildren(...items.map(item=>{const row=doc.createElement('span'),swatch=doc.createElement('i');row.className='hf-route-key';swatch.dataset.routeKind=item.kind;swatch.setAttribute('aria-hidden','true');row.append(swatch,doc.createTextNode(item.text));return row;}));}
   }
@@ -274,7 +275,7 @@
  function readyForDecision(){
   if(!runtime)return false;refresh(true);const p=document.getElementById('highfiPrompt'),accept=document.getElementById('accept');return !!(p&&!p.hidden&&p.getBoundingClientRect().width>0&&current&&['choice','editing'].includes(current.phase)&&accept&&!accept.disabled&&!accept.hidden);
  }
- function snapshot(){return current?{...current,presentationVersion:'highfi-synced-4',displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
+ function snapshot(){return current?{...current,presentationVersion:'highfi-plan-icons-5',displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
  function routeOverlay(){if(!context||!current)return null;const s=context.state,m=context.mission;if(!m)return null;const pending=['choice','planning','editing'].includes(current.phase);return {route:context.draft?.route||(pending?(current.showCandidate?m.candidateRoute:null):s.route),altitude:context.draft?.altitude??s.altitude,pending:pending&&!context.draft,progress:pending||context.draft?0:s.progress,visible:!terminal(s)};}
  function spatialClearance(ctx){
   const s=ctx.state||{},m=ctx.mission||{},reason=(ctx.mode||'l123')!=='l1';

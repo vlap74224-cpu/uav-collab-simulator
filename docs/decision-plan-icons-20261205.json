@@ -1,0 +1,31 @@
+{
+  "presentationVersion": "highfi-plan-icons-5",
+  "baseCommit": "3fb9a43134b4ec81bd3a1337fcba644960737fc8",
+  "defects": [
+    "Horizontal routes at the camera's flight altitude were suppressed even during the intended decision comparison",
+    "The conversation preview omitted the closing tag of the decision-button group, causing the wheel to become a child of the middle column",
+    "A separate prediction card obscured the target and used long prose"
+  ],
+  "changes": {
+    "decisionRoutes": "Only ready L2/L3 decision comparisons use an explicitly labelled horizontal route-plan footprint; actual route coordinates, altitude, flight, collision and decision checks stay unchanged",
+    "diagramPlane": "0.2 m world display reference; original 3D route retained in renderer metadata, representsFlightAltitude=false. The explicit overview continues to use actual altitude",
+    "normalFlight": "No continuous route in the camera view. Map route and actual target marker remain",
+    "prediction": "Clock, gap and pause icons with short numeric labels inside the existing notice. No independent floating card",
+    "preview": "Map, center controls and bounded right-bottom wheel are independent sibling cells; all 36 state documents parsed by a real HTML parser"
+  },
+  "browserObserved": {
+    "localSoftwareEntry": "highfi.html on a separate localhost QA origin",
+    "actualN4Run1x": "Observed normal flight, active decision information and subsequent automatic execution; no continuous normal-flight main-view route",
+    "actualN4Decision4x": "Captured ready decision screen with 15 s task-clock window, enabled decision buttons, orange original and cyan dashed candidate footprint visible together",
+    "forecastCardRemoved": true,
+    "previewAppWidth": 1024,
+    "previewWheel": {"width":266,"height":210},
+    "previewDockChildren": ["ss-map-column","ss-center","ss-wheel-box"],
+    "previewNotice": {"width":420,"height":131},
+    "previewFloatingForecastCount": 0,
+    "networkNote": "Browser pixel checks used local copies of the same shipped sources; GitHub Pages deployment is checked separately"
+  },
+  "tests": ["test-decision-route-footprint.mjs", "test-route-guidance-renderer.mjs", "test-clearance-spatial-hud.mjs", "test-dynamic-forecast-spatial.mjs", "test-highfi-visual.cjs (17 checks)", "test-highfi-compact.cjs (26 checks)", "test-evidence-controller.cjs (13 branches/rates)", "test-navigation-marks-highfi.cjs", "test-highfi-entry.cjs", "test-synced-preview.cjs (36 states)", "test-synced-preview-dom.ps1 (real parsed HTML hierarchy)"],
+  "preserved": ["participant records", "rule parameter values", "deadline sources", "manual takeover and route editing", "camera controls", "SAT visibility rules"],
+  "notPublished": ["local QA wrapper", "local browser storage", "conversation-only preview fragment"]
+}

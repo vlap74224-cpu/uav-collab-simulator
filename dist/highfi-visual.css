@@ -40,4 +40,9 @@ body.highfi-visual #hfInfoDetails:not([open])>summary{min-height:16px;line-heigh
 body.highfi-visual #hfInfoDetails[open]{margin-top:8px;max-height:220px}
 body.highfi-visual .hf-visual-editor-time{background:linear-gradient(90deg,#edb4a935 0 var(--hf-decision-progress),transparent var(--hf-decision-progress) 100%),#2b2426e8!important}
 body.highfi-visual #highfiPrompt [hidden]{display:none!important}
+body.highfi-visual #highfiForecast{display:none!important}
+body.highfi-live .hf-route-key i[data-route-kind="note"]{display:none!important}
+body.highfi-visual #hfVisualForecast{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:5px;max-width:calc(100% - 102px)}
+body.highfi-visual #hfVisualForecast>span{display:inline-flex;align-items:center;gap:5px;font-size:13px;line-height:19px;white-space:nowrap}
+body.highfi-visual #hfVisualForecast .hf-v-icon{width:16px;height:16px}
 @media(max-width:760px){body.highfi-live.highfi-visual #highfiPrompt{width:calc(var(--app-viewport-width,100vw) - 20px);min-height:88px;padding:9px 10px}body.highfi-visual #highfiPrompt .hf-alert-title{font-size:14px}body.highfi-visual #highfiPrompt #hfVisualTime{right:9px;top:10px;width:80px}body.highfi-visual #hfVisualTime b{font-size:22px}body.highfi-visual #highfiPrompt .hf-alert-head,body.highfi-visual #highfiPrompt #hfActionText,body.highfi-visual #highfiPrompt #hfDefaultRule,body.highfi-visual #hfVisualCues,body.highfi-visual #hfVisualConditions,body.highfi-visual #highfiPrompt #hfVisualPhoto{max-width:calc(100% - 90px)}body.highfi-visual #hfVisualPhoto{gap:5px}body.highfi-visual #hfVisualPhoto>span:not(.hf-v-arrow){gap:2px}body.highfi-visual #hfVisualPhoto small{font-size:10px}}

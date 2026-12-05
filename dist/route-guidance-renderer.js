@@ -1,5 +1,14 @@
-// View-only guidance. Every anchor and route centre stays at its actual world
-// coordinate; stroke width and navigation brackets are screen-space symbols.
+// View-only guidance. Actual routes and waypoints retain true world points.
+// An explicitly selected plan preview may use a horizontal footprint; its
+// geometry and metadata are kept distinct from the real flight altitude.
+export function isRoutePlanPreview(overlay,overview=false){
+ const valid=route=>Array.isArray(route)&&route.length>=2&&route.every(p=>Array.isArray(p)&&p.length>=2&&p.slice(0,2).every(Number.isFinite));
+ return !overview&&overlay?.visible!==false&&overlay?.comparisonActive===true&&overlay.phase==='choice'&&['l12','l123'].includes(overlay.mode)&&valid(overlay.executingRoute)&&valid(overlay.candidateRoute);
+}
+export function projectRouteFootprint(points,planeHeight=.2){
+ if(!Number.isFinite(planeHeight)||!Array.isArray(points)||!points.every(p=>p&&[p.x,p.y,p.z].every(Number.isFinite)))return[];
+ return points.map(p=>({x:p.x,y:planeHeight,z:p.z}));
+}
 export function createRouteGuidanceRenderer(T){
  const group=new T.Group(),lines=new Map(),marks=new Map();group.name='actual-route-guidance';
  const resolution=new T.Vector2(1,1),width=3,outlineWidth=6;
@@ -53,9 +62,11 @@ export function createRouteGuidanceRenderer(T){
   const geometry=new T.BufferGeometry();for(const [name,array,size]of [['position',position,3],['segmentStart',starts,3],['segmentEnd',ends,3],['along',along,1],['side',side,1]])geometry.setAttribute(name,new T.Float32BufferAttribute(array,size));geometry.computeBoundingSphere();return geometry;
  }
  function setLine(key,points,style={}){
-  const input=Array.isArray(points)?points:[],valid=input.length>=2&&input.every(finitePoint),color=style.color??0xffce83,opacity=style.opacity??.9,dashed=!!style.dashed;
+  const actual=Array.isArray(points)?points:[],planProjection=style.planProjection===true&&Number.isFinite(style.projectionPlaneY),input=planProjection?projectRouteFootprint(actual,style.projectionPlaneY).map(p=>new T.Vector3(p.x,p.y,p.z)):actual,valid=actual.length>=2&&actual.every(finitePoint)&&input.length===actual.length,color=style.color??0xffce83,opacity=style.opacity??.9,dashed=!!style.dashed;
   let holder=lines.get(key);if(!holder){const outline=new T.Mesh(new T.BufferGeometry(),material(0x12292b,.85,outlineWidth,dashed)),object=new T.Mesh(new T.BufferGeometry(),material(color,opacity,width,dashed)),node=new T.Group();outline.frustumCulled=object.frustumCulled=false;outline.renderOrder=4;object.renderOrder=5;node.add(outline,object);group.add(node);holder={node,outline,object,signature:'',style:{}};lines.set(key,holder);}
-  holder.valid=valid;holder.node.visible=valid;holder.object.visible=holder.outline.visible=valid;holder.style={color,opacity,dashed,width,outlineWidth,segments:!!style.segments};
+  holder.valid=valid;holder.node.visible=valid;holder.object.visible=holder.outline.visible=valid;holder.style={color,opacity,dashed,width,outlineWidth,segments:!!style.segments,planProjection};
+  holder.node.userData={representation:planProjection?'horizontal-route-plan':'actual-flight-route',representsFlightAltitude:!planProjection,projectionPlaneY:planProjection?style.projectionPlaneY:null,actualRoute:valid?actual.map(p=>[p.x,p.y,p.z]):[]};
+  for(const mesh of [holder.outline,holder.object]){mesh.material.depthTest=!planProjection;mesh.renderOrder=planProjection?(mesh===holder.outline?20:21):(mesh===holder.outline?4:5);}
   holder.planeHeight=valid&&input.every(p=>Math.abs(p.y-input[0].y)<.01)?input[0].y:null;
   if(!valid)return holder;
   for(const mesh of [holder.outline,holder.object])mesh.material.uniforms.uDashed.value=dashed?1:0;
@@ -86,11 +97,9 @@ export function createRouteGuidanceRenderer(T){
  function updateCamera(camera,viewport){
   resolution.set(Math.max(1,viewport.width),Math.max(1,viewport.height));
   for(const holder of lines.values()){
-   // At aircraft eye level a horizontal route projects to one horizon bar,
-   // even if its real path contains several turns. Do not invent vertical
-   // offsets or screen-edge anchors to make that degenerate bar look a route.
-   // True waypoint symbols remain; a view above/below the plane restores the
-   // complete checked route, including candidate comparison in task overview.
+   // Keep a true coplanar flight path from becoming a horizon bar. A labelled
+   // decision-plan footprint has its own explicit reference plane; it never
+   // changes or masquerades as the aircraft's physical altitude.
    const eyeLevel=holder.planeHeight!==null&&Math.abs(camera.position.y-holder.planeHeight)<.01;
    holder.node.visible=!!holder.valid&&!eyeLevel;
    holder.node.userData.strokeSuppressed=eyeLevel?'coplanar-eye-level':null;
