@@ -1,0 +1,53 @@
+{
+  "presentationVersion": "highfi-world-ribbon-8",
+  "previousCommit": "e550b6126cb51197a59be2c26093cb15980d3c49",
+  "entry": "dist/highfi.html",
+  "changes": [
+    "Remove the screen-space route diagram, heavy dashed outlines and main-view legend",
+    "Use a translucent filled navigation ribbon in the actual ThreeJS scene and camera",
+    "L1 uses a compact categorical body-frame direction arrow without reading hidden route coordinates",
+    "L1/L2/L3 share the same compact camera direction arrow; L2/L3 compare actual original and candidate routes in the existing map",
+    "Put the shared suggested-action wording in the existing notice rather than adding floating labels",
+    "Remove the destination label during the pending N4 decision to avoid overlapping the real traffic warning"
+  ],
+  "rendering": {
+    "representation": "horizontal world-space guidance, not a literal flight-altitude plan",
+    "displayAltitudeOffset": -6,
+    "aircraftAltitudeChanged": false,
+    "ribbonColor": "#29b89a",
+    "ribbonOpacity": 0.5,
+    "toneMapped": false,
+    "depthTest": true,
+    "depthWrite": false,
+    "originalOpacity": 0.42
+  },
+  "verification": {
+    "actualBrowser": "Current synchronized N4 preview visually inspected in L1 and L3: shared horizontal arrow, no billboard or legend, dock controls preserved. Shipped world adapter separately exercised with ThreeJS.",
+    "preview": "Exact pure model embedded; actual N4 checkpoint generated with shipped mission, planner and full building mesh checks; static background does not perform live occlusion",
+    "checks": [
+      "test-navigation-ribbon-renderer.mjs",
+      "test-navigation-cue.cjs",
+      "test-decision-route-footprint.mjs",
+      "test-highfi-boot-routes.cjs",
+      "test-highfi-live.cjs",
+      "test-highfi-visual.cjs",
+      "test-highfi-compact.cjs",
+      "test-highfi-entry.cjs",
+      "test-navigation-marks-highfi.cjs",
+      "test-synced-preview.cjs",
+      "test-synced-preview-dom.ps1",
+      "prepare-highfi.cjs"
+    ]
+  },
+  "unchanged": [
+    "actual routes and coordinates",
+    "flight altitude and motion",
+    "collision checks",
+    "energy parameters",
+    "event and decision timing",
+    "automatic execution",
+    "participant records",
+    "legacy text archive"
+  ],
+  "futurePointPolicy": "A geometric crossing alone is not a collision. Precise future encounter locations and timing belong in L3; the new ribbons add no invented collision points."
+}

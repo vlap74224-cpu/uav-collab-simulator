@@ -237,7 +237,7 @@
   // L1 receives only the action direction, without withheld route coordinates.
   return cue?{direction:cue.direction,label:'建议'+cue.label}:null;
  }
- function winVisual(doc,visual,ctx,model){if(typeof window!=='undefined'){window.HighfiVisual?.paint(doc,visual,ctx,model);window.RouteComparisonHud?.paint(doc,ctx,{...sceneFor(ctx,model),actionCue:navigationCue(ctx,model,window.RouteComparisonPlan)},window.RouteComparisonPlan);}}
+ function winVisual(doc,visual,ctx,model){if(typeof window!=='undefined'){window.HighfiVisual?.paint(doc,visual,ctx,model);const cue=navigationCue(ctx,model,window.RouteComparisonPlan),old=doc.getElementById('hfRouteComparison');if(old)old.hidden=true;if(cue){const action=doc.getElementById('hfActionText');setText(action,cue.label);if(action)action.hidden=false;}}}
  function findKind(v,kind){if(!v||typeof v!=='object')return null;if(v.kind===kind)return v;for(const q of Array.isArray(v)?v:Object.values(v)){const hit=findKind(q,kind);if(hit)return hit;}return null;}
  function syncRoutes(doc,ctx,model){
   const s=ctx.state,m=ctx.mission;if(!m)return;const editing=s.status==='editing',pending=['choice','planning','editing'].includes(model.phase),hide=pending&&!editing&&!model.showCandidate;
@@ -284,7 +284,7 @@
  function readyForDecision(){
   if(!runtime)return false;refresh(true);const p=document.getElementById('highfiPrompt'),accept=document.getElementById('accept');return !!(p&&!p.hidden&&p.getBoundingClientRect().width>0&&current&&['choice','editing'].includes(current.phase)&&accept&&!accept.disabled&&!accept.hidden);
  }
- function snapshot(){return current?{...current,presentationVersion:'highfi-perspective-nav-7',displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
+ function snapshot(){return current?{...current,presentationVersion:'highfi-world-ribbon-8',displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
  function routeOverlay(){if(!context||!current)return null;const s=context.state,m=context.mission;if(!m)return null;const pending=['choice','planning','editing'].includes(current.phase);return {route:context.draft?.route||(pending?(current.showCandidate?m.candidateRoute:null):s.route),altitude:context.draft?.altitude??s.altitude,pending:pending&&!context.draft,progress:pending||context.draft?0:s.progress,visible:!terminal(s)};}
  function spatialClearance(ctx){
   const s=ctx.state||{},m=ctx.mission||{},reason=(ctx.mode||'l123')!=='l1';
@@ -299,12 +299,12 @@
   const a=c.measurement.from,b=c.measurement.to;if(Math.abs(Math.hypot(a.x-b.x,a.y-b.y,a.altitude-b.altitude)-c.min)>.02)return null;
   return {...c.measurement,minimum:c.min,threshold:c.threshold,interpret:true,surface:c.surface||null,entityId:c.entityId,entityType:c.entityType,entityName:c.entityName,scope:'剩余航线采样',routeSegment:Number.isInteger(c.routeSegment)?Math.max(1,c.routeSegment-offset):null,checkedAt:c.checkedAt,planVersion:s.planVersion||0,samplePosition:c.samplePosition};
  }
- function sceneOverlay(){return context&&current?sceneFor(context,current):null;}
+ function sceneOverlay(){return context&&current?{...sceneFor(context,current),actionCue:navigationCue(context,current,typeof window!=='undefined'?window.RouteComparisonPlan:null)}:null;}
  function sceneFor(ctx,model=describe(ctx)){
   const s=ctx.state||{},m=ctx.mission;if(!m)return null;const current=model,mode=ctx.mode||'l123',altitude=ctx.draft?.altitude??s.altitude,pending=['choice','planning','editing'].includes(current.phase),editing=s.status==='editing'||s.freeMapWorkspace,reason=mode!=='l1';
   let target=m.destination?.point?{point:m.destination.point,altitude,label:cleanName(m.destination.name),kind:'destination'}:null;
   if(m.id==='N1'&&ctx.photo)target={point:ctx.photo.target||ctx.photo.point,altitude:ctx.photo.target?ctx.photo.targetAltitude??altitude:altitude,label:ctx.photo.targetName||ctx.photo.shortName||ctx.photo.name,kind:'photo'};
-  if(m.id==='N4'&&mode==='l1')target=null;
+  if(m.id==='N4'&&(mode==='l1'||pending))target=null;
   if(m.id==='N5'&&target)target={...target,kind:'landing',altitude:m.landingTargetAltitude??0,label:'E · 指定降落点'};
   const compare=reason&&current.showCandidate&&current.phase==='choice'&&!editing;
   const zone=m.id==='N2'&&(s.noFlyVisible||s.noFlyDetected)?m.hazard:null,candidateRoute=compare?m.candidateRoute:null,actualRoute=tailRoute({...ctx,draft:null}),executingRoute=compare?actualRoute:[],original=ctx.evidence?.original;

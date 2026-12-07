@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshBVH} from 'three-mesh-bvh';
 import {createPerimeterFacadeStyler} from './perimeter-facades.js?v=facades2';
 import {createRouteGuidanceRenderer,computeRouteOverview,isRoutePlanPreview} from './route-guidance-renderer.js?v=decision-plan-footprint1';
+import {createNavigationRibbonRenderer} from './navigation-ribbon-renderer.js?v=ar-ribbon1';
 const host=document.getElementById('flightView'),notice=document.getElementById('viewStatus');
 window.worldReady=false;let state={x:330,y:530,heading:0,altitude:60,status:'ready'},pitch=38,cameraYawOffset=0,focalLength=18,cameraRef=null,overview=false,cameraHeading=null,cameraPitch=null,lastFrame=0,viewDrag=null;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v)),focalToFov=mm=>2*Math.atan(12/mm)*180/Math.PI,cameraPose=()=>({yawOffset:cameraYawOffset,pitch,focalLength,fov:focalToFov(focalLength)}),applyFocal=()=>{if(cameraRef){cameraRef.fov=focalToFov(focalLength);cameraRef.updateProjectionMatrix()}};
@@ -163,6 +164,7 @@ try{
  // All task marks use actual world points. Screen coordinates are only produced
  // after the live camera matrix is current, never copied from a design mockup.
  const routeGuidance=createRouteGuidanceRenderer(T),highfiRouteGroup=routeGuidance.group;scene.add(highfiRouteGroup);
+ const navigationRibbon=createNavigationRibbonRenderer(T);scene.add(navigationRibbon.group);
  const spatialStyle=document.createElement('style');spatialStyle.id='hf-world-mark-styles';spatialStyle.textContent=`
  .hf-world-layer{position:fixed;inset:0;pointer-events:none;z-index:17;color:#edf2ef;font:12px/17px "Microsoft YaHei",sans-serif}
  .hf-world-layer[hidden],.hf-world-tag[hidden]{display:none!important}
@@ -216,7 +218,7 @@ try{
   routeGuidance.setLine(key,points,{color,opacity,dashed:kind==='candidate',segments:kind==='affected',planProjection,projectionPlaneY:.2});
  }
  function highfiRoute(){
-  const overlay=highfiSpace;visibleNavigationMarks=[];if(!spatialAllowed()||!overlay?.visible){highfiRouteGroup.visible=false;routeGuidance.setNavigationMarks([]);return;}highfiRouteGroup.visible=true;
+  const overlay=highfiSpace;navigationRibbon.update({overlay:{...overlay,mode:spatialMode(),overview,visible:spatialAllowed()&&!!overlay?.visible},state});visibleNavigationMarks=[];if(!spatialAllowed()||!overlay?.visible){highfiRouteGroup.visible=false;routeGuidance.setNavigationMarks([]);return;}highfiRouteGroup.visible=true;
   const mode=spatialMode(),route=(overlay.executingRoute||[]).filter(finitePoint),candidate=mode!=='l1'&&(overlay.candidateRoute||[]).filter(finitePoint),affected=mode!=='l1'?(overlay.affectedSegments||[overlay.affectedRoute]).filter(s=>Array.isArray(s)&&s.length===2&&s.every(finitePoint)):[],rerouted=!!overlay.rerouted||overlay.node==='N2'&&overlay.phase==='executing',original=mode!=='l1'&&rerouted?(overlay.originalRoute||[]).filter(finitePoint):[];
   const planProjection=isRoutePlanPreview({...overlay,mode},overview);highfiRouteGroup.userData={representation:planProjection?'screen-route-plan':'actual-flight-route',comparisonActive:!!overlay.comparisonActive};
   if(planProjection){for(const key of ['original','executing','candidate','affected'])setSpatialLine(key,null,overlay.altitude,key);routeGuidance.setNavigationMarks([]);highfiRouteGroup.visible=false;return;}

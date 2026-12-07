@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import * as T from './dist/vendor/three.module.min.js';
 import {createRouteGuidanceRenderer,isRoutePlanPreview,projectRouteFootprint} from './dist/route-guidance-renderer.js';
+import {createNavigationRibbonRenderer} from './dist/navigation-ribbon-renderer.js';
 
 const actual=[new T.Vector3(-30,60,-170),new T.Vector3(60,60,-210),new T.Vector3(0,60,-330)],candidate=[actual[0].clone(),new T.Vector3(10,60,-150),new T.Vector3(110,60,-260),actual.at(-1).clone()],before=JSON.stringify([actual,candidate]);
 const original2d=actual.map(p=>[p.x+450,p.z+330]),candidate2d=candidate.map(p=>[p.x+450,p.z+330]);
@@ -32,7 +33,7 @@ assert.equal(orange.object.material.uniforms.uColor.value.getHex(),0xffce83);ass
 
 // Exercise the shipped world adapter, not a duplicate of its display formula.
 const source=fs.readFileSync('dist/lujiazui-world-highfi.js','utf8'),start=source.indexOf(' function setSpatialLine('),end=source.indexOf(' function taskOverviewPose(',start);assert(start>=0&&end>start);
-const ctx={T,routeGuidance:guidance,highfiRouteGroup:guidance.group,highfiSpace:{...packet,navigationMarks:[{point:[450,100],source:'candidate'}]},isRoutePlanPreview,overview:false,visibleNavigationMarks:[],innerWidth:1024,innerHeight:720,camera,spatialAllowed:()=>true,spatialMode:()=>ctx.highfiSpace.mode,finitePoint:p=>Array.isArray(p)&&p.length>=2&&p.slice(0,2).every(Number.isFinite),vector:p=>new T.Vector3(p.x-450,p.altitude,p.y-330)};
+const ctx={T,state:{x:original2d[0][0],y:original2d[0][1],altitude:60,heading:0},navigationRibbon:createNavigationRibbonRenderer(T),routeGuidance:guidance,highfiRouteGroup:guidance.group,highfiSpace:{...packet,navigationMarks:[{point:[450,100],source:'candidate'}]},isRoutePlanPreview,overview:false,visibleNavigationMarks:[],innerWidth:1024,innerHeight:720,camera,spatialAllowed:()=>true,spatialMode:()=>ctx.highfiSpace.mode,finitePoint:p=>Array.isArray(p)&&p.length>=2&&p.slice(0,2).every(Number.isFinite),vector:p=>new T.Vector3(p.x-450,p.altitude,p.y-330)};
 vm.createContext(ctx);const poseBefore=camera.matrixWorld.clone();vm.runInContext(source.slice(start,end),ctx);ctx.highfiRoute();assert.equal(guidance.group.userData.representation,'screen-route-plan');assert(!guidance.group.visible,'centred screen diagram replaces ground-projected spaghetti in the cockpit');assert.equal(guidance.lines.get('executing').node.userData.actualRoute.length,0);assert.equal(guidance.marks.size,0,'plan preview does not leave floating true-height turn brackets disconnected from its route');
 assert.deepEqual(camera.matrixWorld.elements,poseBefore.elements,'the preview never moves the physical flight camera');
 ctx.overview=true;ctx.highfiSpace.navigationMarks=[];camera.position.y=100;camera.lookAt(0,60,-230);camera.updateMatrixWorld();ctx.highfiRoute();
