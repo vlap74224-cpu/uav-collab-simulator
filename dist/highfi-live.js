@@ -228,7 +228,16 @@
   const details=doc.getElementById('hfInfoDetails');details.hidden=!visual.details.some(x=>x.rows.length);if(workspace){if(details.parentElement!==ws)ws.append(details);}else if(details.parentElement!==doc.getElementById('highfiPrompt'))doc.getElementById('highfiPrompt').append(details);
   const signature=JSON.stringify(visual.details);if(details.dataset.content!==signature){details.dataset.content=signature;const body=doc.getElementById('hfInfoContent');body.replaceChildren(...visual.details.filter(x=>x.rows.length).map(group=>{const section=doc.createElement('section'),h=doc.createElement('strong');h.textContent=group.label;section.append(h);group.rows.forEach(row=>{const p=doc.createElement('p');p.textContent=row.label+'：'+row.value;section.append(p);});return section;}));}
  }
- function winVisual(doc,visual,ctx,model){if(typeof window!=='undefined'){window.HighfiVisual?.paint(doc,visual,ctx,model);window.RouteComparisonHud?.paint(doc,ctx,sceneFor(ctx,model),window.RouteComparisonPlan);}}
+ function navigationCue(ctx,model=describe(ctx),geometry){
+  const s=ctx.state||{},m=ctx.mission||{},p=ctx.position;
+  if(!['N2','N4'].includes(m.id)||terminal(s)||model.phase!=='choice'||!geometry?.direction||!describe({...ctx,mode:'l12'}).showCandidate||!p)return null;
+  if(m.id==='N2'&&(s.noFlyDecision?.status!=='active'||m.n2Plan?.check?.valid!==true)||m.id==='N4'&&(s.n4Decision?.status!=='active'||ctx.live?.check?.valid!==true))return null;
+  const heading=finite(s.displayHeading)?s.displayHeading:finite(p.heading)?p.heading:s.heading;
+  const cue=geometry.direction({original:tailRoute({...ctx,draft:null}),candidate:m.candidateRoute,position:[p.x,p.y],heading});
+  // L1 receives only the action direction, without withheld route coordinates.
+  return cue?{direction:cue.direction,label:'建议'+cue.label}:null;
+ }
+ function winVisual(doc,visual,ctx,model){if(typeof window!=='undefined'){window.HighfiVisual?.paint(doc,visual,ctx,model);window.RouteComparisonHud?.paint(doc,ctx,{...sceneFor(ctx,model),actionCue:navigationCue(ctx,model,window.RouteComparisonPlan)},window.RouteComparisonPlan);}}
  function findKind(v,kind){if(!v||typeof v!=='object')return null;if(v.kind===kind)return v;for(const q of Array.isArray(v)?v:Object.values(v)){const hit=findKind(q,kind);if(hit)return hit;}return null;}
  function syncRoutes(doc,ctx,model){
   const s=ctx.state,m=ctx.mission;if(!m)return;const editing=s.status==='editing',pending=['choice','planning','editing'].includes(model.phase),hide=pending&&!editing&&!model.showCandidate;
@@ -275,7 +284,7 @@
  function readyForDecision(){
   if(!runtime)return false;refresh(true);const p=document.getElementById('highfiPrompt'),accept=document.getElementById('accept');return !!(p&&!p.hidden&&p.getBoundingClientRect().width>0&&current&&['choice','editing'].includes(current.phase)&&accept&&!accept.disabled&&!accept.hidden);
  }
- function snapshot(){return current?{...current,presentationVersion:'highfi-centered-plan-6',displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
+ function snapshot(){return current?{...current,presentationVersion:'highfi-perspective-nav-7',displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
  function routeOverlay(){if(!context||!current)return null;const s=context.state,m=context.mission;if(!m)return null;const pending=['choice','planning','editing'].includes(current.phase);return {route:context.draft?.route||(pending?(current.showCandidate?m.candidateRoute:null):s.route),altitude:context.draft?.altitude??s.altitude,pending:pending&&!context.draft,progress:pending||context.draft?0:s.progress,visible:!terminal(s)};}
  function spatialClearance(ctx){
   const s=ctx.state||{},m=ctx.mission||{},reason=(ctx.mode||'l123')!=='l1';
@@ -320,5 +329,5 @@
   setInterval(()=>{if(recorder?.state==='recording'){const t=Math.floor((performance.now()-started)/1000);setText(timer,String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'));}},250);
   doc.body.dataset.hfCamera='photo';
  }
- return {describe,compact,clock,mount,refresh,readyForDecision,snapshot,routeOverlay,sceneOverlay,sceneFor,spatialClearance,navigationMarks};
+ return {describe,compact,clock,mount,refresh,readyForDecision,snapshot,routeOverlay,sceneOverlay,sceneFor,spatialClearance,navigationMarks,navigationCue};
 });

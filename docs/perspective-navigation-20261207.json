@@ -1,0 +1,25 @@
+{
+  "presentationVersion": "highfi-perspective-nav-7",
+  "previousCommit": "edd5d29476c8ae524a153f55699978038e785796",
+  "entry": "dist/highfi.html",
+  "designReferences": [
+    "https://developer.amap.com/api/harmonyosnext-navi-sdk/guide/custom-ui/custom-other-overlay",
+    "https://developer.amap.com/api/harmonyosnext-navi-sdk/guide/custom-ui/showmode-trackmode"
+  ],
+  "changes": [
+    "Replace the upright route-plan billboard with a lower-centre horizontal perspective navigation preview",
+    "Original and candidate share one perspective transform and actual remaining coordinates; near/far ribbon widths use the same depth scale",
+    "N2/N4 L1 shows one suggested avoidance direction from the checked candidate's first actual departure, without disclosing the complete candidate or future metrics",
+    "L2/L3 retain that same suggested-action cue and add actual-route comparison; existing L3 future results remain in the notice",
+    "Withdraw cues for unvalidated, missing, expired, editing, executing and terminal decisions",
+    "Keep real traffic warning rings and original map/manual/edit/camera/wheel controls",
+    "Remove the redundant choose-at-right instruction from the highfi traffic marker during decisions so it cannot be confused with a left-avoidance cue"
+  ],
+  "semantics": "The horizontal display is a labelled navigation preview, not a literal flight-altitude or building-clearance measurement. A geometric crossing alone is never labelled as a collision.",
+  "unchanged": ["flight coordinates", "collision and route checks", "energy and speed models", "event triggers", "decision clocks", "automatic action logic", "stored user records", "legacy text archive"],
+  "verification": {
+    "actualBrowser": ["N4 L1 ready decision: visible direction cue and zero route segments", "N4 L3 ready decision: lower-centre horizontal route ribbons with depth-dependent widths", "same active state and route origin", "real flying-object ring remains visible"],
+    "preview": "36 states, parsed HTML dock hierarchy, and 1024x820 viewport inspected; cue label aligned above the legend",
+    "tests": ["test-route-perspective.cjs", "test-navigation-cue.cjs", "test-route-comparison-hud.cjs", "test-highfi-live.cjs", "test-highfi-visual.cjs", "test-highfi-boot-routes.cjs", "test-highfi-compact.cjs", "test-decision-route-footprint.mjs", "test-navigation-marks-highfi.cjs", "test-synced-preview.cjs", "test-synced-preview-dom.ps1", "prepare-highfi.cjs"]
+  }
+}
