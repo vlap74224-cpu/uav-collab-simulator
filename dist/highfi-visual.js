@@ -5,7 +5,17 @@
  const finite=Number.isFinite,clamp=n=>Math.max(0,Math.min(1,n));
  const duration=n=>{if(!finite(n)||n<0)return null;const t=Math.ceil(n);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
  const paths={camera:[['path',{d:'M14 5l-1.5-2h-5L6 5H3v15h18V5z'}],['circle',{cx:12,cy:12,r:4}]],save:[['path',{d:'M19 21H5a2 2 0 0 1-2-2V3h14l4 4v12a2 2 0 0 1-2 2zM7 3v6h10V3M7 21v-8h10v8'}]],check:[['path',{d:'M5 12l4 4L20 5'}]],clock:[['circle',{cx:12,cy:12,r:9}],['path',{d:'M12 6v6l4 2'}]],ban:[['circle',{cx:12,cy:12,r:9}],['path',{d:'M6 6l12 12'}]],plane:[['path',{d:'M22 2L9 9l-7 1 7 4 4 7 1-7z'}]],battery:[['rect',{x:2,y:6,width:17,height:12,rx:2}],['path',{d:'M22 10v4M6 10v4M10 10v4M14 10v4'}]],wind:[['path',{d:'M3 8h12a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h5a3 3 0 1 1-3 3'}]],turn:[['path',{d:'M7 3v10a4 4 0 0 0 4 4h10M16 12l5 5-5 5'}]],navigation:[['path',{d:'M12 2l8 19-8-5-8 5z'}]],route:[['circle',{cx:5,cy:5,r:2}],['circle',{cx:19,cy:19,r:2}],['path',{d:'M7 5h8a4 4 0 0 1 0 8H9a4 4 0 0 0 0 8h8'}]],flag:[['path',{d:'M4 22V3c5-4 10 4 16 0v11c-6 4-11-4-16 0'}]],landing:[['path',{d:'M4 3l6 10 9 3M7 8l8 1M10 13l-3 4M3 21h18'}]],bot:[['rect',{x:4,y:7,width:16,height:13,rx:3}],['path',{d:'M12 3v4M1 12v5M23 12v5M8 12v2M16 12v2M9 17h6'}]],pause:[['path',{d:'M8 4v16M16 4v16'}]],error:[['circle',{cx:12,cy:12,r:9}],['path',{d:'M12 6v7M12 17h.01'}]]};
+ paths.left=[['path',{d:'M18 21v-9a5 5 0 0 0-5-5H3M8 2L3 7l5 5'}]];
+ paths.right=[['path',{d:'M6 21v-9a5 5 0 0 1 5-5h10M16 2l5 5-5 5'}]];
+ paths.ahead=[['path',{d:'M12 22V2M5 9l7-7 7 7'}]];
+ paths.back=[['path',{d:'M18 21V8a5 5 0 0 0-10 0v7M3 10l5 5 5-5'}]];
  function icon(doc,name){const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');for(const[k,v]of Object.entries({viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.7','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true',focusable:'false'}))svg.setAttribute(k,v);svg.classList.add('hf-v-icon');for(const[tag,attrs]of paths[name]||paths.navigation){const node=doc.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(attrs))node.setAttribute(k,v);svg.append(node);}return svg;}
+ function paintDirection(doc,cue){
+  const node=doc.getElementById('hfActionText');if(!node)return false;if(!cue||!['left','right','ahead','back'].includes(cue.direction)){delete node.dataset.directionKey;node.removeAttribute('aria-label');return false;}
+  const label=cue.label.replace(/^建议/,''),key=cue.direction+'|'+label;
+  if(node.dataset.directionKey!==key||!node.querySelector('svg')){const text=doc.createElement('span');text.textContent=label;node.replaceChildren(icon(doc,cue.direction),text);node.dataset.directionKey=key;}
+  node.hidden=false;node.setAttribute('aria-label',cue.label);return true;
+ }
  function model(ctx={},visual={},current={}){
   const s=ctx.state||{},m=ctx.mission||{},mode=ctx.mode||'l123',future=mode==='l123',reason=mode!=='l1',ended=['complete','collision'].includes(s.status)||!!s.landed;
   const out={mode,node:m.id||null,icon:m.id==='N1'?(s.status==='photo'?'camera':ended?'check':'navigation'):m.id==='N2'?'ban':m.id==='N4'?'plane':m.id==='N5'?(s.landing||s.landed?'landing':'battery'):'navigation',title:visual.title||current.title||'',cues:[],conditions:[],forecastChips:[],photoFlow:[],time:null,decision:null,legEta:null,hideAction:false,hideFloatForecast:true,source:null};
@@ -50,6 +60,7 @@
     if(f.target==='最近接近'&&finite(gap)&&gap>=0)out.forecastChips.push({icon:'route',label:gap.toFixed(1)+'m',detail:'同一时刻的预计最近间隔'});
    }
   }
+  if(m.id==='N4'&&current.phase==='choice'&&visual.spatialForecast===true)out.forecastChips=[];
   return out;
  }
  const setText=(el,value)=>{if(el&&el.textContent!==value)el.textContent=value;};
@@ -77,5 +88,5 @@
   const editor=doc.getElementById('hfEditorClock');if(editor){editor.classList.add('hf-visual-editor-time');editor.hidden=s.status!=='editing'||!v.decision||v.mode==='l1';editor.style.setProperty('--hf-decision-progress',v.decision?.ratio===null?'0%':(v.decision?.ratio||0)*100+'%');if(!editor.hidden)setText(editor,v.mode==='l123'?v.decision.seconds+'s · 未提交将由AI处置':'决策余时');}
   return v;
  }
- return {model,mount,paint,duration};
+  return {model,mount,paint,paintDirection,duration};
 });

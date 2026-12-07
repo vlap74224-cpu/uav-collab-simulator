@@ -1,0 +1,19 @@
+{
+  "previousPreview": "sat-synced-software.html",
+  "previousSha256": "64c4f7b94020307262f8bb181d9d8a1fd5e19ddde17e1c3c4dbe4961f52eb4a1",
+  "newPreview": "sat-ar-route-restore-20261207.html",
+  "previousRelease": "99e9f54fcd6f5518e27af6368c7ba846f0e84608",
+  "newPresentationVersion": "highfi-route-restore-9",
+  "changes": [
+    "L1 smooth direction arrow and turn icon",
+    "L2 main-view original/candidate comparison from a common origin",
+    "L3 validated original conflict point and time plus selected minimum separation",
+    "camera-relative route preview clearly distinguished from real scene position",
+    "prior highfi preserved without modification"
+  ],
+  "verification": {
+    "actualN4Browser": "Verified ready live N4 decision: original/suggested route meshes, original conflict triangle with live 23s prediction, suggested 100.7m separation, turn icon, compact route key and unchanged controls",
+    "preview": "36 combinations checked, L3-only validated conflict/separation marks; previous preview SHA256 unchanged",
+    "motion": "Display only. No actual route, timing, altitude or physics changed."
+  }
+}

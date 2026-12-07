@@ -6,12 +6,13 @@ registerHooks({resolve(s,c,next){if(s==='three')return{url:new URL('./dist/vendo
 const T=await import('./dist/vendor/three.module.min.js');
 const {MeshBVH}=await import('./dist/vendor/three-mesh-bvh.module.js');
 const require=createRequire(import.meta.url),N4=require('./dist/n4-decision');
+const {buildNavigationRibbon,mapNavigationPreviewPoint}=await import('./dist/navigation-ribbon-renderer.js');
 const source=fs.readFileSync(new URL('./dist/lujiazui-world-highfi.js',import.meta.url),'utf8');
 const body=(start,end)=>{const a=source.indexOf(start),b=source.indexOf(end,a);assert(a>=0&&b>a);return source.slice(a,b);};
 const node=()=>({hidden:false,attributes:{},textContent:'',setAttribute(k,v){this.attributes[k]=String(v);}});
 const camera=new T.PerspectiveCamera(60,1000/650,.8,2200);camera.position.set(0,60,0);camera.lookAt(0,60,-300);camera.updateMatrixWorld();
 const vector=p=>new T.Vector3(p.x-450,p.altitude,p.y-330),viewport={left:0,top:0,right:1000,bottom:650};
-const ctx={T,camera,vector,colliders:[],mode:'l123',blockers:[],highfiViewport:viewport,dynamicPreview:node(),dynamicLink:node(),dynamicOwn:node(),dynamicTarget:node(),dynamicText:node(),setSvgHidden:(n,v)=>n.hidden=v};
+const ctx={document:{body:{dataset:{}}},T,camera,vector,colliders:[],mode:'l123',blockers:[],highfiViewport:viewport,navigationModel:null,mapNavigationPreviewPoint,dynamicPreview:node(),dynamicLink:node(),dynamicOwn:node(),dynamicTarget:node(),dynamicText:node(),dynamicSymbol:node(),dynamicSafe:node(),dynamicSafeText:node(),setSvgHidden:(n,v)=>n.hidden=v};
 ctx.spatialMode=()=>ctx.mode;
 ctx.clearOfUi=r=>r.left>=8&&r.top>=8&&r.right<=992&&r.bottom<=642&&!ctx.blockers.some(b=>r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top);
 ctx.projectWorldPoint=(p,altitude)=>{const q=vector({x:p[0],y:p[1],altitude}).project(camera);if(![q.x,q.y,q.z].every(Number.isFinite)||q.z<=-1||q.z>=1||Math.abs(q.x)>1||Math.abs(q.y)>1)return null;return{x:(q.x+1)*500,y:(1-q.y)*325};};
@@ -50,3 +51,20 @@ ctx.updateDynamicForecast({...overlay,dynamicForecast:variant(packet.own,packet.
 ctx.updateDynamicForecast({...overlay,dynamicForecast:null});assert(ctx.dynamicPreview.hidden,'event removal clears prior ghosts');
 assert(source.includes('setSvgHidden(dynamicPreview,true);resetForecastAnchor();return;'),'leaving spatial rendering clears dynamic preview too');
 console.log('PASS actual N4 CPA ghost endpoints, same-epoch gap consistency, L3-only gating, compact connector, UI/occlusion/offscreen/wide-span clearing, valid zero gap and immutable forecast inputs');
+
+// The decision preview uses exactly the same transform as the visible routes.
+// A real checked N4 checkpoint catches the long shared-entry geometry that a
+// hand-drawn immediate-turn example would miss.
+const checkpoint=JSON.parse(fs.readFileSync('./docs/n4-preview-checkpoint.json','utf8')),pose={...checkpoint.position,altitude:60,status:'running'},heading=pose.heading*Math.PI/180;
+camera.position.copy(vector(pose));camera.lookAt(camera.position.clone().add(new T.Vector3(Math.sin(heading),-Math.tan(12*Math.PI/180),-Math.cos(heading))));camera.updateMatrixWorld();
+const comparison={node:'N4',mode:'l123',phase:'choice',visible:true,comparisonActive:true,executingRoute:checkpoint.originalRoute,candidateRoute:checkpoint.candidateRoute};ctx.navigationModel=buildNavigationRibbon({state:pose,overlay:comparison});assert(ctx.navigationModel?.transform);
+const original={...checkpoint.original,source:'original',checkedAt:checkpoint.simTime},selected={...checkpoint.selected,source:'selected',checkedAt:checkpoint.simTime},decision={...comparison,conflictForecast:original,dynamicForecast:selected};ctx.updateDynamicForecast(decision);
+assert(!ctx.dynamicPreview.hidden);assert.equal(ctx.dynamicPreview.attributes['data-representation'],'route-comparison-forecast');assert.equal(ctx.dynamicPreview.attributes['data-kind'],'conflict');assert(!ctx.dynamicOwn.hidden&&!ctx.dynamicSymbol.hidden);assert.match(ctx.dynamicText.textContent,/预测冲突 · 25s/);assert(!ctx.dynamicSafe.hidden&&!ctx.dynamicSafeText.hidden);assert.equal(ctx.dynamicSafeText.textContent,'↔ 100.7m');
+const riskTask=mapNavigationPreviewPoint(ctx.navigationModel.transform,[original.own.x,original.own.y]),riskScreen=ctx.projectWorldPoint(riskTask,ctx.navigationModel.altitude);assert.equal(Number(ctx.dynamicTarget.attributes.cx),riskScreen.x);assert.equal(Number(ctx.dynamicTarget.attributes.cy),riskScreen.y);
+assert.match(ctx.dynamicPreview.attributes['aria-label'],/不表示碰撞已经发生/);assert.equal(ctx.dynamicLink.hidden,true,'no competing real-world future connector during the route preview');
+assert.equal(ctx.document.body.dataset.hfSpatialForecastVisible,'both');ctx.blockers=[{left:0,top:0,right:1000,bottom:650}];ctx.updateDynamicForecast(decision);assert.equal(ctx.document.body.dataset.hfSpatialForecastVisible,'none','UI-obscured predictions must permit a notice fallback');ctx.blockers=[];ctx.updateDynamicForecast(decision);assert.equal(ctx.document.body.dataset.hfSpatialForecastVisible,'both');
+for(const mode of ['l1','l12']){ctx.mode=mode;ctx.updateDynamicForecast(decision);assert(ctx.dynamicPreview.hidden,'future conflict location is L3 only');}ctx.mode='l123';
+for(const risk of [null,{...original,conflict:false},{...original,distance:50},{...original,own:null},{...original,checkedAt:NaN}]){ctx.updateDynamicForecast({...decision,conflictForecast:risk,dynamicForecast:null});assert(ctx.dynamicPreview.hidden,'missing, safe or inconsistent original forecast never becomes a conflict point');}
+ctx.updateDynamicForecast({...decision,conflictForecast:null,dynamicForecast:null});assert(ctx.dynamicPreview.hidden,'withdrawing both predictions clears every decision marker');
+ctx.navigationModel=null;ctx.updateDynamicForecast(decision);assert(ctx.dynamicPreview.hidden,'no model means no fabricated preview position');
+console.log('PASS actual checkpoint L3 original-conflict marker, suggested-gap marker, shared route transform, lower-level withholding, invalid/safe/missing withdrawal and no fabricated collision claim');

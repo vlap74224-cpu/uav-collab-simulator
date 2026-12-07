@@ -1,5 +1,6 @@
-// View-only AR navigation guides. All meshes lie in a horizontal world plane;
-// their display offset never changes aircraft altitude, checked paths or state.
+// View-only navigation previews. These camera-relative horizontal meshes are
+// diagrams, not building-registered flight corridors or checked route geometry.
+// Their display transform never changes aircraft altitude, paths or state.
 /* BEGIN PURE NAVIGATION RIBBON MODEL */
 const EPS=1e-6;
 const finitePoint=p=>Array.isArray(p)&&p.length>=2&&p.slice(0,2).every(Number.isFinite);
@@ -34,13 +35,35 @@ export function arrowGeometry(route,{width=3,headLength=8,miterLimit=2}={}){
  vertices.push([base[0]-dy*width,base[1]+dx*width],[base[0]+dy*width,base[1]-dx*width],tip.slice());indices.push(index,index+1,index+2);
  return {path:points,vertices,indices,width,headLength:head,headWidth:width*2};
 }
+export function smoothDisplayRoute(route,maxRadius=1.2){
+ const points=clean(route);if(points.length<3)return points;
+ const out=[points[0].slice()];
+ for(let i=1;i<points.length-1;i++){
+  const a=points[i-1],b=points[i],c=points[i+1],ab=length(a,b),bc=length(b,c),trim=Math.min(maxRadius,ab*.22,bc*.22);
+  if(trim<EPS){out.push(b.slice());continue;}
+  const enter=[b[0]+(a[0]-b[0])*trim/ab,b[1]+(a[1]-b[1])*trim/ab],exit=[b[0]+(c[0]-b[0])*trim/bc,b[1]+(c[1]-b[1])*trim/bc];
+  out.push(enter);
+  for(let j=1;j<=10;j++){const t=j/10,u=1-t;out.push([u*u*enter[0]+2*u*t*b[0]+t*t*exit[0],u*u*enter[1]+2*u*t*b[1]+t*t*exit[1]]);}
+ }
+ out.push(points.at(-1).slice());return clean(out);
+}
+export function bandGeometry(route,{width=.46}={}){
+ const points=clean(route);if(points.length<2||!Number.isFinite(width)||width<=0)return null;
+ const vertices=[],indices=[],half=width/2,normals=points.slice(1).map((p,i)=>{const a=points[i],span=length(a,p);return[-(p[1]-a[1])/span,(p[0]-a[0])/span];});
+ for(let i=0;i<points.length;i++){
+  const a=normals[Math.max(0,i-1)],b=normals[Math.min(i,normals.length-1)],nx=a[0]+b[0],ny=a[1]+b[1],span=Math.hypot(nx,ny),n=span>EPS?[nx/span,ny/span]:b,offset=Math.min(half/Math.max(.2,Math.abs(n[0]*b[0]+n[1]*b[1])),width),p=points[i];
+  vertices.push([p[0]+n[0]*offset,p[1]+n[1]*offset],[p[0]-n[0]*offset,p[1]-n[1]*offset]);
+  if(i){const j=(i-1)*2;indices.push(j,j+1,j+2,j+1,j+3,j+2);}
+ }
+ return{path:points,vertices,indices,width};
+}
 export function directionArrow(state,direction){
  if(!state||![state.x,state.y,state.heading].every(Number.isFinite)||!['left','right','ahead','back'].includes(direction))return [];
  // These short categorical arrow shapes convey only the chosen action. They
  // are never read from a hidden L2 route or represented as a checked corridor.
- const shapes={left:[[0,18],[0,24],[-2,26],[-4,26]],right:[[0,18],[0,24],[2,26],[4,26]],ahead:[[0,18],[0,30]],back:[[0,30],[0,18]]};
+ const shapes={left:[[0,18],[0,23],[-3,27],[-9,27]],right:[[0,18],[0,23],[3,27],[9,27]],ahead:[[0,18],[0,34]],back:[[0,32],[0,18]]};
  const a=state.heading*Math.PI/180,s=Math.sin(a),c=Math.cos(a);
- return shapes[direction].map(([right,forward])=>[state.x+right*c+forward*s,state.y+right*s-forward*c]);
+ return smoothDisplayRoute(shapes[direction].map(([right,forward])=>[state.x+right*c+forward*s,state.y+right*s-forward*c]),1.5);
 }
 function gapToRoute(p,route){
  let gap=Infinity;
@@ -63,39 +86,62 @@ export function navigationPreviewEnd(originalRoute,candidateRoute,{maxDistance=1
  if(rejoin!==null)end=Math.min(end,Math.max(17,rejoin-beforeRejoin));
  return {end,departureEnd,rejoin};
 }
+function currentRouteTail(route,position){
+ const points=clean(route);if(points.length<2||!finitePoint(position))return[];
+ let nearest=null;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],dx=b[0]-a[0],dy=b[1]-a[1],den=dx*dx+dy*dy,t=Math.max(0,Math.min(1,((position[0]-a[0])*dx+(position[1]-a[1])*dy)/den)),at=[a[0]+dx*t,a[1]+dy*t],gap=length(position,at);
+  if(!nearest||gap<nearest.gap)nearest={index:i,gap};
+ }
+ return clean([position,...points.slice(nearest.gap<.01?nearest.index:1)]);
+}
+export function mapNavigationPreviewPoint(transform,point){
+ if(!transform||!finitePoint(transform.origin)||!finitePoint(point)||![transform.heading,transform.scale,transform.forwardOffset].every(Number.isFinite)||transform.scale<=0)return null;
+ const {origin,heading,scale,forwardOffset}=transform,a=heading*Math.PI/180,s=Math.sin(a),c=Math.cos(a),dx=(point[0]-origin[0])*scale,dy=(point[1]-origin[1])*scale;
+ return[origin[0]+dx+forwardOffset*s,origin[1]+dy-forwardOffset*c];
+}
+function comparisonPreview(overlay,state,altitude){
+ if(!overlay.comparisonActive)return null;
+ const origin=[state.x,state.y],original=currentRouteTail(overlay.executingRoute,origin),candidate=currentRouteTail(overlay.candidateRoute,origin);if(original.length<2||candidate.length<2)return null;
+ const extent=navigationPreviewEnd(original,candidate,{maxDistance:400,afterDeparture:100,beforeRejoin:8});if(!extent)return null;
+ const sourceOriginal=previewNearRoute(original,{startDistance:0,maxDistance:extent.end}),sourceCandidate=previewNearRoute(candidate,{startDistance:0,maxDistance:extent.end});if(sourceOriginal.length<2||sourceCandidate.length<2)return null;
+ const a=state.heading*Math.PI/180,s=Math.sin(a),c=Math.cos(a),local=sourceOriginal.concat(sourceCandidate).map(p=>{const dx=p[0]-state.x,dy=p[1]-state.y;return[dx*c+dy*s,dx*s-dy*c];}),side=Math.max(...local.map(p=>Math.abs(p[0]))),forward=Math.max(...local.map(p=>p[1])),back=Math.min(...local.map(p=>p[1]));
+ // One uniform scale preserves the true relative geometry. This bounded,
+ // camera-relative plane is explicitly a route preview, never a checked
+ // building corridor or the actual aircraft altitude.
+ const scale=Math.min(1,side>EPS?10/side:1,forward>EPS?26/forward:1,back<-EPS?5/-back:1),transform={origin,heading:state.heading,scale,forwardOffset:18,displayAltitudeOffset:-8};
+ const candidatePath=smoothDisplayRoute(sourceCandidate.map(p=>mapNavigationPreviewPoint(transform,p)),Math.min(1.4,20*scale)),originalPath=smoothDisplayRoute(sourceOriginal.map(p=>mapNavigationPreviewPoint(transform,p)),Math.min(1.1,16*scale));
+ const ribbon=arrowGeometry(candidatePath,{width:.82,headLength:2.5}),originalRibbon=bandGeometry(originalPath,{width:.42});if(!ribbon||!originalRibbon)return null;
+ return{mode:overlay.mode,altitude,actualAltitude:state.altitude,displayAltitudeOffset:-8,representation:'perspective-route-comparison-preview',representsFlightAltitude:false,transform,sourceOriginal,sourceCandidate,nearEndDistance:extent.end,ribbon:{...ribbon,role:'candidate'},original:originalPath,originalRibbon};
+}
 export function buildNavigationRibbon({overlay,state}={}){
  if(!overlay||!state||overlay.visible===false||overlay.phase!=='choice'||overlay.overview||state.overview||state.freeMapWorkspace||state.status==='editing'||['complete','collision','landed'].includes(state.status)||state.landed||![state.x,state.y,state.heading,state.altitude].every(Number.isFinite))return null;
  const mode=overlay.mode;if(!['l1','l12','l123'].includes(mode))return null;
- const cue=overlay.actionCue?.direction,altitude=state.altitude-6;
+ const cue=overlay.actionCue?.direction,altitude=state.altitude-8;
+ if(mode!=='l1')return comparisonPreview(overlay,state,altitude);
  if(['left','right','ahead','back'].includes(cue)){
-  const path=directionArrow(state,cue),ribbon=arrowGeometry(path,{width:2.4,headLength:4});
-  return ribbon?{mode,altitude,actualAltitude:state.altitude,displayAltitudeOffset:-6,ribbon:{...ribbon,role:'direction'},original:[]}:null;
+  const path=directionArrow(state,cue),ribbon=arrowGeometry(path,{width:1.15,headLength:3});
+  return ribbon?{mode,altitude,actualAltitude:state.altitude,displayAltitudeOffset:-8,representation:'perspective-direction-preview',representsFlightAltitude:false,ribbon:{...ribbon,role:'direction'},original:[]}:null;
  }
- // The camera view communicates the same intended manoeuvre in every SAT
- // condition. Detailed old/new paths remain in the existing map from L2.
  return null;
 }
 /* END PURE NAVIGATION RIBBON MODEL */
 export function createNavigationRibbonRenderer(T){
  const group=new T.Group();group.name='ar-navigation-ribbon';group.visible=false;
- const material=()=>new T.MeshBasicMaterial({color:0x29b89a,opacity:.50,transparent:true,depthTest:true,depthWrite:false,side:T.DoubleSide,toneMapped:false});
- const candidate=new T.Mesh(new T.BufferGeometry(),material()),direction=new T.Mesh(new T.BufferGeometry(),material()),original=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xc6a77a,opacity:.42,transparent:true,depthTest:true,depthWrite:false}));
- for(const node of [original,candidate,direction]){node.visible=false;node.renderOrder=5;node.userData={representation:'world-navigation-guide',representsFlightAltitude:false,displayAltitudeOffset:-6,path:[]};group.add(node);}
+ const material=(color,opacity)=>new T.MeshBasicMaterial({color,opacity,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+ const candidate=new T.Mesh(new T.BufferGeometry(),material(0x51d7e5,.82)),direction=new T.Mesh(new T.BufferGeometry(),material(0x51d7e5,.76)),original=new T.Mesh(new T.BufferGeometry(),material(0xffc46b,.94));
+ for(const node of [original,candidate,direction]){node.visible=false;node.renderOrder=5;node.userData={representation:'perspective-navigation-preview',representsFlightAltitude:false,displayAltitudeOffset:-8,path:[]};group.add(node);}
  const signatures=new Map(),world=(p,altitude)=>[p[0]-450,altitude,p[1]-330];
  function clear(node){node.visible=false;if(signatures.get(node)){node.geometry.dispose();node.geometry=new T.BufferGeometry();signatures.delete(node);node.userData.path=[];}}
  function mesh(node,shape,altitude){
   const signature=JSON.stringify([shape.vertices,shape.indices,altitude]);if(signatures.get(node)!==signature){const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(shape.vertices.flatMap(p=>world(p,altitude)),3));geometry.setIndex(shape.indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();node.geometry.dispose();node.geometry=geometry;signatures.set(node,signature);}
   node.userData.path=shape.path.map(p=>p.slice());node.userData.altitude=altitude;node.visible=true;
  }
- function line(points,altitude){
-  const signature=JSON.stringify([points,altitude]);if(signatures.get(original)!==signature){const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(points.flatMap(p=>world(p,altitude)),3));geometry.computeBoundingSphere();original.geometry.dispose();original.geometry=geometry;signatures.set(original,signature);}
-  original.userData.path=points.map(p=>p.slice());original.userData.altitude=altitude;original.visible=true;
- }
  function update(packet){
   const model=buildNavigationRibbon(packet);group.visible=!!model;if(!model){for(const node of [original,candidate,direction])clear(node);return null;}
   if(model.ribbon.role==='direction'){clear(candidate);clear(original);mesh(direction,model.ribbon,model.altitude);}
-  else{clear(direction);mesh(candidate,model.ribbon,model.altitude);line(model.original,model.altitude);}
-  group.userData={representation:'horizontal-world-navigation-guide',mode:model.mode,representsFlightAltitude:false,displayAltitudeOffset:-6};return model;
+  else{clear(direction);mesh(original,model.originalRibbon,model.altitude);mesh(candidate,model.ribbon,model.altitude);}
+  group.userData={representation:model.representation,mode:model.mode,representsFlightAltitude:false,displayAltitudeOffset:-8,transform:model.transform};return model;
  }
  function dispose(){for(const node of [original,candidate,direction]){node.geometry.dispose();node.material.dispose();group.remove(node);}signatures.clear();group.visible=false;}
  return {group,update,dispose,candidate,direction,original};

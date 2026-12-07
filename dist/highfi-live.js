@@ -237,7 +237,7 @@
   // L1 receives only the action direction, without withheld route coordinates.
   return cue?{direction:cue.direction,label:'建议'+cue.label}:null;
  }
- function winVisual(doc,visual,ctx,model){if(typeof window!=='undefined'){window.HighfiVisual?.paint(doc,visual,ctx,model);const cue=navigationCue(ctx,model,window.RouteComparisonPlan),old=doc.getElementById('hfRouteComparison');if(old)old.hidden=true;if(cue){const action=doc.getElementById('hfActionText');setText(action,cue.label);if(action)action.hidden=false;}}}
+ function winVisual(doc,visual,ctx,model){if(typeof window!=='undefined'){window.HighfiVisual?.paint(doc,{...visual,spatialForecast:!!sceneFor(ctx,model)?.conflictForecast&&doc.body.dataset.hfSpatialForecastVisible==='both'},ctx,model);const cue=navigationCue(ctx,model,window.RouteComparisonPlan),old=doc.getElementById('hfRouteComparison');if(old)old.hidden=true;if(window.HighfiVisual?.paintDirection)window.HighfiVisual.paintDirection(doc,cue);else if(cue){const action=doc.getElementById('hfActionText');setText(action,cue.label);if(action)action.hidden=false;}}}
  function findKind(v,kind){if(!v||typeof v!=='object')return null;if(v.kind===kind)return v;for(const q of Array.isArray(v)?v:Object.values(v)){const hit=findKind(q,kind);if(hit)return hit;}return null;}
  function syncRoutes(doc,ctx,model){
   const s=ctx.state,m=ctx.mission;if(!m)return;const editing=s.status==='editing',pending=['choice','planning','editing'].includes(model.phase),hide=pending&&!editing&&!model.showCandidate;
@@ -284,7 +284,7 @@
  function readyForDecision(){
   if(!runtime)return false;refresh(true);const p=document.getElementById('highfiPrompt'),accept=document.getElementById('accept');return !!(p&&!p.hidden&&p.getBoundingClientRect().width>0&&current&&['choice','editing'].includes(current.phase)&&accept&&!accept.disabled&&!accept.hidden);
  }
- function snapshot(){return current?{...current,presentationVersion:'highfi-world-ribbon-8',displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
+ function snapshot(){return current?{...current,presentationVersion:'highfi-route-restore-9',displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
  function routeOverlay(){if(!context||!current)return null;const s=context.state,m=context.mission;if(!m)return null;const pending=['choice','planning','editing'].includes(current.phase);return {route:context.draft?.route||(pending?(current.showCandidate?m.candidateRoute:null):s.route),altitude:context.draft?.altitude??s.altitude,pending:pending&&!context.draft,progress:pending||context.draft?0:s.progress,visible:!terminal(s)};}
  function spatialClearance(ctx){
   const s=ctx.state||{},m=ctx.mission||{},reason=(ctx.mode||'l123')!=='l1';
@@ -300,6 +300,15 @@
   return {...c.measurement,minimum:c.min,threshold:c.threshold,interpret:true,surface:c.surface||null,entityId:c.entityId,entityType:c.entityType,entityName:c.entityName,scope:'剩余航线采样',routeSegment:Number.isInteger(c.routeSegment)?Math.max(1,c.routeSegment-offset):null,checkedAt:c.checkedAt,planVersion:s.planVersion||0,samplePosition:c.samplePosition};
  }
  function sceneOverlay(){return context&&current?{...sceneFor(context,current),actionCue:navigationCue(context,current,typeof window!=='undefined'?window.RouteComparisonPlan:null)}:null;}
+ // Spatial predictions must remain one same-epoch result. This view validates
+ // supplied facts; it never invents a crossing point or extrapolates motion.
+ function n4SpatialPrediction(ctx,prediction,source){
+  const s=ctx.state||{},l=ctx.live||{},point=p=>p&&[p.x,p.y,p.altitude].every(finite),age=s.simTime-l.simTime;
+  if(l.version!==(s.planVersion||0)||!finite(l.simTime)||l.simTime<0||!finite(s.simTime)||age<-.02||age>Math.max(1,Number(s.simRate)||1)||!point(prediction?.own)||!point(prediction?.target)||![prediction.seconds,prediction.distance,prediction.threshold].every(finite)||prediction.seconds<0||prediction.distance<0||prediction.threshold<=0)return null;
+  const gap=Math.hypot(prediction.own.x-prediction.target.x,prediction.own.y-prediction.target.y,prediction.own.altitude-prediction.target.altitude),conflict=prediction.distance<prediction.threshold;
+  if(Math.abs(gap-prediction.distance)>Math.max(1e-6,gap*1e-6)||typeof prediction.conflict==='boolean'&&prediction.conflict!==conflict)return null;
+  return {own:{...prediction.own},target:{...prediction.target},seconds:prediction.seconds,distance:prediction.distance,threshold:prediction.threshold,conflict,checkedAt:l.simTime,source};
+ }
  function sceneFor(ctx,model=describe(ctx)){
   const s=ctx.state||{},m=ctx.mission;if(!m)return null;const current=model,mode=ctx.mode||'l123',altitude=ctx.draft?.altitude??s.altitude,pending=['choice','planning','editing'].includes(current.phase),editing=s.status==='editing'||s.freeMapWorkspace,reason=mode!=='l1';
   let target=m.destination?.point?{point:m.destination.point,altitude,label:cleanName(m.destination.name),kind:'destination'}:null;
@@ -315,8 +324,9 @@
   if(m.id==='N4'&&(s.n4Detected||s.conflictAlert)&&s.traffic){const t=s.traffic,x=finite(t.x)&&finite(t.vx)&&finite(t.time)?t.x+t.vx*t.time:null,y=finite(t.y)&&finite(t.vy)&&finite(t.time)?t.y+t.vy*t.time:null;forecastAnchor=finite(x)&&finite(y)?{point:[x,y],altitude:t.altitude??altitude}:null;}
   const clearance=spatialClearance(ctx);
   const executing=current.phase==='executing'||s.flightEvent?.phase==='executing';
-  const prediction=ctx.live?.selected,validPoint=p=>p&&[p.x,p.y,p.altitude].every(finite),dynamicForecast=m.id==='N4'&&mode==='l123'&&!s.n4Planning&&!editing&&!terminal(s)&&(compare||executing||s.n4AvoidanceComplete)&&ctx.live?.version===(s.planVersion||0)&&finite(ctx.live?.simTime)&&validPoint(prediction?.own)&&validPoint(prediction?.target)&&finite(prediction.seconds)&&prediction.seconds>=0&&finite(prediction.distance)?{own:{...prediction.own},target:{...prediction.target},seconds:prediction.seconds,distance:prediction.distance,threshold:prediction.threshold,checkedAt:ctx.live.simTime}:null;
-  return {node:m.id,mode,phase:current.phase,altitude,target,forecastAnchor,clearance,zone,dynamicForecast,comparisonActive:compare,executingRoute,candidateRoute,overviewRoutes:[actualRoute,...(candidateRoute?[candidateRoute]:[])],navigationMarks:compare?navigationMarks(ctx,current):executing?navigationMarks(ctx,{...current,showCandidate:false}):[],originalRoute:[],rerouted:m.id==='N2'&&(s.flightEvent?.phase==='executing'||!!s.noFlyBypassComplete)||m.id==='N4'&&!!(s.n4Action||s.n4Execution)||m.id==='N5'&&s.resourceDetected&&s.flightEvent?.phase==='executing',waypoints:compare&&candidateRoute?detourStops(m).filter(x=>!m.destination?.point||Math.hypot(x.point[0]-m.destination.point[0],x.point[1]-m.destination.point[1])>.5).map(x=>({...x,altitude})):[],affectedRoute:affectedSegments[0]||[],affectedSegments,pending,visible:!editing&&!terminal(s)};
+  const futureAllowed=m.id==='N4'&&mode==='l123'&&!s.n4Planning&&!editing&&!terminal(s)&&['running','holding'].includes(s.status),dynamicForecast=futureAllowed&&(compare||executing||s.n4AvoidanceComplete)?n4SpatialPrediction(ctx,ctx.live?.selected,'selected'):null;
+  const originalForecast=futureAllowed&&compare&&s.n4Decision?.status==='active'?n4SpatialPrediction(ctx,ctx.live?.original,'original'):null,conflictForecast=originalForecast?.conflict?originalForecast:null;
+  return {node:m.id,mode,phase:current.phase,altitude,target,forecastAnchor,clearance,zone,dynamicForecast,conflictForecast,comparisonActive:compare,executingRoute,candidateRoute,overviewRoutes:[actualRoute,...(candidateRoute?[candidateRoute]:[])],navigationMarks:compare?navigationMarks(ctx,current):executing?navigationMarks(ctx,{...current,showCandidate:false}):[],originalRoute:[],rerouted:m.id==='N2'&&(s.flightEvent?.phase==='executing'||!!s.noFlyBypassComplete)||m.id==='N4'&&!!(s.n4Action||s.n4Execution)||m.id==='N5'&&s.resourceDetected&&s.flightEvent?.phase==='executing',waypoints:compare&&candidateRoute?detourStops(m).filter(x=>!m.destination?.point||Math.hypot(x.point[0]-m.destination.point[0],x.point[1]-m.destination.point[1])>.5).map(x=>({...x,altitude})):[],affectedRoute:affectedSegments[0]||[],affectedSegments,pending,visible:!editing&&!terminal(s)};
  }
  function setupCamera(win,make){
   const doc=win.document,tools=doc.querySelector('.camera-tools'),capture=doc.getElementById('capture');if(!tools||!capture)return;

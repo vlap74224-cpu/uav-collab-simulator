@@ -37,4 +37,6 @@ test('ordinary flight and N4 assumptions omit redundant motion text',()=>{
  const UI=require('./dist/highfi-live');for(const id of ['N2','N4'])assert.equal(UI.describe({state:{status:'running'},mission:{id},mode:'l123'}).action,'');
  const x=V.model({state:{status:'running'},mission:{id:'N4'},mode:'l123'},{},{});assert(!x.conditions.some(p=>p.label==='按当前运动'));
 });
+test('direction uses a turn icon and short label, and clears stale accessible direction',()=>{const d=dom(),a=d.getElementById('hfActionText');assert(V.paintDirection(d,{direction:'left',label:'建议向左避让'}));assert.equal(a.children[0].tagName,'svg');assert.equal(a.textContent,'向左避让');assert.equal(a.attributes['aria-label'],'建议向左避让');assert.equal(V.paintDirection(d,null),false);assert.equal(a.dataset.directionKey,undefined);assert.equal(a.attributes['aria-label'],undefined);});
+test('spatial N4 choice forecasts are shown on routes without duplicate notice chips',()=>{const ctx={mode:'l123',state:{status:'running'},mission:{id:'N4'},live:{selected:{distance:100.7}}},v={spatialForecast:true,forecast:{pending:false,seconds:24,target:'最近接近'}};assert.deepEqual(V.model(ctx,v,{phase:'choice'}).forecastChips,[]);assert(V.model(ctx,{...v,spatialForecast:false},{phase:'choice'}).forecastChips.length>0);});
 console.log('PASS highfi visual parity: '+count+' checks');
