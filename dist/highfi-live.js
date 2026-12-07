@@ -237,6 +237,12 @@
   // L1 receives only the action direction, without withheld route coordinates.
   return cue?{direction:cue.direction,label:'建议'+cue.label}:null;
  }
+ function n4AcceptLabel(ctx={},geometry){
+  const s=ctx.state||{},live=ctx.live||{};if(ctx.mission?.id!=='N4'||!finite(s.planVersion)||!finite(live.version)||s.planVersion!==live.version||!finite(s.simTime)||!finite(live.simTime))return null;
+  const age=s.simTime-live.simTime,rate=finite(s.simRate)&&s.simRate>0?s.simRate:1;if(age<-.02||age>Math.max(1,rate))return null;
+  const cue=navigationCue({...ctx,mode:'l12'},undefined,geometry);
+  return cue?({left:'接受AI向左避让',right:'接受AI向右避让',ahead:'接受AI向前避让',back:'接受AI向后避让'})[cue.direction]||null:null;
+ }
  function winVisual(doc,visual,ctx,model){if(typeof window!=='undefined'){window.HighfiVisual?.paint(doc,{...visual,spatialForecast:!!sceneFor(ctx,model)?.conflictForecast&&doc.body.dataset.hfSpatialForecastVisible==='both'},ctx,model);const cue=navigationCue(ctx,model,window.RouteComparisonPlan),old=doc.getElementById('hfRouteComparison');if(old)old.hidden=true;if(window.HighfiVisual?.paintDirection)window.HighfiVisual.paintDirection(doc,cue);else if(cue){const action=doc.getElementById('hfActionText');setText(action,cue.label);if(action)action.hidden=false;}}}
  function findKind(v,kind){if(!v||typeof v!=='object')return null;if(v.kind===kind)return v;for(const q of Array.isArray(v)?v:Object.values(v)){const hit=findKind(q,kind);if(hit)return hit;}return null;}
  function syncRoutes(doc,ctx,model){
@@ -284,7 +290,7 @@
  function readyForDecision(){
   if(!runtime)return false;refresh(true);const p=document.getElementById('highfiPrompt'),accept=document.getElementById('accept');return !!(p&&!p.hidden&&p.getBoundingClientRect().width>0&&current&&['choice','editing'].includes(current.phase)&&accept&&!accept.disabled&&!accept.hidden);
  }
- function snapshot(){return current?{...current,presentationVersion:'highfi-route-restore-9',displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
+ function snapshot(){return current?{...current,presentationVersion:'highfi-route-contrast-10',displayMode:context.mode,clock:{...current.clock},visual:compact(context,current)}:null;}
  function routeOverlay(){if(!context||!current)return null;const s=context.state,m=context.mission;if(!m)return null;const pending=['choice','planning','editing'].includes(current.phase);return {route:context.draft?.route||(pending?(current.showCandidate?m.candidateRoute:null):s.route),altitude:context.draft?.altitude??s.altitude,pending:pending&&!context.draft,progress:pending||context.draft?0:s.progress,visible:!terminal(s)};}
  function spatialClearance(ctx){
   const s=ctx.state||{},m=ctx.mission||{},reason=(ctx.mode||'l123')!=='l1';
@@ -339,5 +345,5 @@
   setInterval(()=>{if(recorder?.state==='recording'){const t=Math.floor((performance.now()-started)/1000);setText(timer,String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0'));}},250);
   doc.body.dataset.hfCamera='photo';
  }
- return {describe,compact,clock,mount,refresh,readyForDecision,snapshot,routeOverlay,sceneOverlay,sceneFor,spatialClearance,navigationMarks,navigationCue};
+ return {describe,compact,clock,mount,refresh,readyForDecision,snapshot,routeOverlay,sceneOverlay,sceneFor,spatialClearance,navigationMarks,navigationCue,n4AcceptLabel};
 });

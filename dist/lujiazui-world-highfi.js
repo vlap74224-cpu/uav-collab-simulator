@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshBVH} from 'three-mesh-bvh';
 import {createPerimeterFacadeStyler} from './perimeter-facades.js?v=facades2';
 import {createRouteGuidanceRenderer,computeRouteOverview,isRoutePlanPreview} from './route-guidance-renderer.js?v=decision-plan-footprint1';
-import {createNavigationRibbonRenderer,mapNavigationPreviewPoint} from './navigation-ribbon-renderer.js?v=ar-restore2';
+import {createNavigationRibbonRenderer,mapNavigationPreviewPoint} from './navigation-ribbon-renderer.js?v=route-contrast10';
 const host=document.getElementById('flightView'),notice=document.getElementById('viewStatus');
 window.worldReady=false;let state={x:330,y:530,heading:0,altitude:60,status:'ready'},pitch=38,cameraYawOffset=0,focalLength=18,cameraRef=null,overview=false,cameraHeading=null,cameraPitch=null,lastFrame=0,viewDrag=null;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v)),focalToFov=mm=>2*Math.atan(12/mm)*180/Math.PI,cameraPose=()=>({yawOffset:cameraYawOffset,pitch,focalLength,fov:focalToFov(focalLength)}),applyFocal=()=>{if(cameraRef){cameraRef.fov=focalToFov(focalLength);cameraRef.updateProjectionMatrix()}};
@@ -334,7 +334,7 @@ try{
  function updateNavigationKey(overlay){
   navigationKey.hidden=true;if(overlay?.visible===false||spatialMode()==='l1'||!navigationModel?.transform||navigationModel.representation!=='perspective-route-comparison-preview')return;
   const point=mapNavigationPreviewPoint(navigationModel.transform,navigationModel.transform.origin),p=point&&projectWorldPoint(point,navigationModel.altitude);if(!p)return;
-  const y=p.y+20,r={left:p.x-94,right:p.x+94,top:y,bottom:y+26};if(!clearOfUi(r))return;navigationKey.style.left=p.x+'px';navigationKey.style.top=y+'px';navigationKey.hidden=false;
+  const y=p.y+12,r={left:p.x-94,right:p.x+94,top:y,bottom:y+20};if(!clearOfUi(r))return;navigationKey.style.left=p.x+'px';navigationKey.style.top=y+'px';navigationKey.hidden=false;
  }
  function updateDecisionForecast(overlay){
   if(overlay?.node!=='N4'||overlay.visible===false||spatialMode()!=='l123'||!navigationModel?.transform||navigationModel.mode!=='l123')return;

@@ -13,11 +13,11 @@ body.highfi-visual #highfiPrompt #hfActionText,body.highfi-visual #highfiPrompt 
 body.highfi-visual #highfiPrompt #hfActionText{display:block;max-width:calc(100% - 102px)}
 body.highfi-visual #highfiPrompt #hfActionText[data-direction-key]{display:flex;align-items:center;gap:6px}
 body.highfi-visual #hfActionText[data-direction-key] .hf-v-icon{width:22px;height:22px;stroke-width:2.2}
-.hf-navigation-key{position:absolute;display:flex;align-items:center;gap:12px;transform:translate(-50%,0);white-space:nowrap;background:#142c2be0;padding:5px 9px;border-radius:3px;font:11px/16px Arial,sans-serif;color:#f0f6f4;pointer-events:none;z-index:6}
+.hf-navigation-key{position:absolute;display:flex;align-items:center;gap:12px;transform:translate(-50%,0);white-space:nowrap;background:#142c2be0;padding:3px 9px;border-radius:3px;font:11px/14px Arial,sans-serif;color:#f0f6f4;pointer-events:none;z-index:6}
 .hf-navigation-key span{display:inline-flex;align-items:center;gap:5px}
-.hf-navigation-key i{display:inline-block;width:21px;height:3px;background:#ffc46b}
-.hf-navigation-key .hf-navigation-original-key::before,.hf-navigation-key .hf-navigation-candidate-key::before{content:'';display:block;width:21px;height:3px;background:#ffc46b}
-.hf-navigation-key .hf-navigation-candidate-key::before{height:5px;background:#51d7e5}
+.hf-navigation-key i{display:inline-block;width:21px;height:3px;background:#ffa62b}
+.hf-navigation-key .hf-navigation-original-key::before,.hf-navigation-key .hf-navigation-candidate-key::before{content:'';display:block;width:21px;height:3px;background:#ffa62b}
+.hf-navigation-key .hf-navigation-candidate-key::before{height:5px;background:#16c5ff}
 body.highfi-visual #highfiPrompt #hfDefaultRule{display:block;margin:3px 0 0;max-width:calc(100% - 102px)}
 body.highfi-visual #hfDefaultRule::before{content:none}
 body.highfi-visual #highfiPrompt #hfVisualTime{position:absolute;right:12px;top:11px;width:92px;display:grid;grid-template-columns:19px 1fr;column-gap:5px;align-items:center;text-align:right;font-variant-numeric:tabular-nums}

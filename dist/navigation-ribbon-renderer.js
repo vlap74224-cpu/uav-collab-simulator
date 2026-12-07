@@ -95,6 +95,15 @@ function currentRouteTail(route,position){
  }
  return clean([position,...points.slice(nearest.gap<.01?nearest.index:1)]);
 }
+function currentStraightLeg(route){
+ const points=clean(route);if(points.length<3)return points;
+ const a=points[0],b=points[1],dx=b[0]-a[0],dy=b[1]-a[1],span=length(a,b);
+ for(let i=2;i<points.length;i++){
+  const p=points[i-1],q=points[i],qx=q[0]-p[0],qy=q[1]-p[1],next=length(p,q);
+  if(Math.abs(dx*qy-dy*qx)>EPS*span*next||dx*qx+dy*qy<=0)return points.slice(0,i);
+ }
+ return points;
+}
 export function mapNavigationPreviewPoint(transform,point){
  if(!transform||!finitePoint(transform.origin)||!finitePoint(point)||![transform.heading,transform.scale,transform.forwardOffset].every(Number.isFinite)||transform.scale<=0)return null;
  const {origin,heading,scale,forwardOffset}=transform,a=heading*Math.PI/180,s=Math.sin(a),c=Math.cos(a),dx=(point[0]-origin[0])*scale,dy=(point[1]-origin[1])*scale;
@@ -104,15 +113,20 @@ function comparisonPreview(overlay,state,altitude){
  if(!overlay.comparisonActive)return null;
  const origin=[state.x,state.y],original=currentRouteTail(overlay.executingRoute,origin),candidate=currentRouteTail(overlay.candidateRoute,origin);if(original.length<2||candidate.length<2)return null;
  const extent=navigationPreviewEnd(original,candidate,{maxDistance:400,afterDeparture:100,beforeRejoin:8});if(!extent)return null;
- const sourceOriginal=previewNearRoute(original,{startDistance:0,maxDistance:extent.end}),sourceCandidate=previewNearRoute(candidate,{startDistance:0,maxDistance:extent.end});if(sourceOriginal.length<2||sourceCandidate.length<2)return null;
+ // N4 compares the currently threatened straight leg with its local bypass.
+ // Showing the later mission corner here made the original appear to perform
+ // an avoidance turn too. Keep its real next turn point as the endpoint; never
+ // straighten later route coordinates or alter the actual executing route.
+ const originalWindow=overlay.node==='N4'?currentStraightLeg(original):original;
+ const sourceOriginal=previewNearRoute(originalWindow,{startDistance:0,maxDistance:extent.end}),sourceCandidate=previewNearRoute(candidate,{startDistance:0,maxDistance:extent.end});if(sourceOriginal.length<2||sourceCandidate.length<2)return null;
  const a=state.heading*Math.PI/180,s=Math.sin(a),c=Math.cos(a),local=sourceOriginal.concat(sourceCandidate).map(p=>{const dx=p[0]-state.x,dy=p[1]-state.y;return[dx*c+dy*s,dx*s-dy*c];}),side=Math.max(...local.map(p=>Math.abs(p[0]))),forward=Math.max(...local.map(p=>p[1])),back=Math.min(...local.map(p=>p[1]));
  // One uniform scale preserves the true relative geometry. This bounded,
  // camera-relative plane is explicitly a route preview, never a checked
  // building corridor or the actual aircraft altitude.
  const scale=Math.min(1,side>EPS?10/side:1,forward>EPS?26/forward:1,back<-EPS?5/-back:1),transform={origin,heading:state.heading,scale,forwardOffset:18,displayAltitudeOffset:-8};
  const candidatePath=smoothDisplayRoute(sourceCandidate.map(p=>mapNavigationPreviewPoint(transform,p)),Math.min(1.4,20*scale)),originalPath=smoothDisplayRoute(sourceOriginal.map(p=>mapNavigationPreviewPoint(transform,p)),Math.min(1.1,16*scale));
- const ribbon=arrowGeometry(candidatePath,{width:.82,headLength:2.5}),originalRibbon=bandGeometry(originalPath,{width:.42});if(!ribbon||!originalRibbon)return null;
- return{mode:overlay.mode,altitude,actualAltitude:state.altitude,displayAltitudeOffset:-8,representation:'perspective-route-comparison-preview',representsFlightAltitude:false,transform,sourceOriginal,sourceCandidate,nearEndDistance:extent.end,ribbon:{...ribbon,role:'candidate'},original:originalPath,originalRibbon};
+ const ribbon=arrowGeometry(candidatePath,{width:.90,headLength:2.5}),originalRibbon=bandGeometry(originalPath,{width:1.50});if(!ribbon||!originalRibbon)return null;
+ return{mode:overlay.mode,altitude,actualAltitude:state.altitude,displayAltitudeOffset:-8,representation:'perspective-route-comparison-preview',representsFlightAltitude:false,originalScope:overlay.node==='N4'?'current-straight-leg':'comparison-window',transform,sourceOriginal,sourceCandidate,nearEndDistance:extent.end,ribbon:{...ribbon,role:'candidate'},original:originalPath,originalRibbon};
 }
 export function buildNavigationRibbon({overlay,state}={}){
  if(!overlay||!state||overlay.visible===false||overlay.phase!=='choice'||overlay.overview||state.overview||state.freeMapWorkspace||state.status==='editing'||['complete','collision','landed'].includes(state.status)||state.landed||![state.x,state.y,state.heading,state.altitude].every(Number.isFinite))return null;
@@ -129,8 +143,11 @@ export function buildNavigationRibbon({overlay,state}={}){
 export function createNavigationRibbonRenderer(T){
  const group=new T.Group();group.name='ar-navigation-ribbon';group.visible=false;
  const material=(color,opacity)=>new T.MeshBasicMaterial({color,opacity,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide,toneMapped:false});
- const candidate=new T.Mesh(new T.BufferGeometry(),material(0x51d7e5,.82)),direction=new T.Mesh(new T.BufferGeometry(),material(0x51d7e5,.76)),original=new T.Mesh(new T.BufferGeometry(),material(0xffc46b,.94));
- for(const node of [original,candidate,direction]){node.visible=false;node.renderOrder=5;node.userData={representation:'perspective-navigation-preview',representsFlightAltitude:false,displayAltitudeOffset:-8,path:[]};group.add(node);}
+ const candidate=new T.Mesh(new T.BufferGeometry(),material(0x16c5ff,.94)),direction=new T.Mesh(new T.BufferGeometry(),material(0x16c5ff,.90)),original=new T.Mesh(new T.BufferGeometry(),material(0xffa62b,1));
+ // The broader orange baseline remains visible on either side of the narrower
+ // blue guide on shared entry legs. Explicit order keeps transparent sorting
+ // from intermittently hiding either route; their centreline is not offset.
+ for(const node of [original,candidate,direction]){node.visible=false;node.renderOrder=node===original?5:6;node.userData={representation:'perspective-navigation-preview',representsFlightAltitude:false,displayAltitudeOffset:-8,path:[]};group.add(node);}
  const signatures=new Map(),world=(p,altitude)=>[p[0]-450,altitude,p[1]-330];
  function clear(node){node.visible=false;if(signatures.get(node)){node.geometry.dispose();node.geometry=new T.BufferGeometry();signatures.delete(node);node.userData.path=[];}}
  function mesh(node,shape,altitude){

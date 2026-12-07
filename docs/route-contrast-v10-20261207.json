@@ -1,0 +1,52 @@
+{
+  "presentationVersion": "highfi-route-contrast-10",
+  "previousCommit": "50c3a5e41f31e48091e0d36007d76cadd1f34ab7",
+  "newPreview": "sat-ar-route-restore-v10-20261207.html",
+  "retainedPreviews": [
+    {
+      "name": "sat-synced-software.html",
+      "sha256": "64c4f7b94020307262f8bb181d9d8a1fd5e19ddde17e1c3c4dbe4961f52eb4a1"
+    },
+    {
+      "name": "sat-ar-route-restore-20261207.html",
+      "sha256": "45581a5a658877064000d2ac20991ee14c70611169e65319ad6ddda4128639b3"
+    }
+  ],
+  "changes": {
+    "originalN4": "Show only the actual affected straight leg up to its real next turn; retain the original CPA; N2/N5 comparison extent unchanged",
+    "contrast": {
+      "original": {
+        "color": "#ffa62b",
+        "opacity": 1,
+        "width": 1.5
+      },
+      "candidate": {
+        "color": "#16c5ff",
+        "opacity": 0.94,
+        "width": 0.9
+      },
+      "commonOrigin": "No offset of either centreline; broader original edges remain visible under the candidate"
+    },
+    "button": "Accept AI action names the actual checked direction in all SAT modes, from one runtime update source; stale or unavailable directions are withdrawn",
+    "previewMap": "Replace old synthetic N4 routes and traffic with the same actual snapshot used by the main view in normal/choice/execution; image and paths share one SVG viewBox and crop transform"
+  },
+  "actualCandidateMeshCheck": {
+    "minimumBuildingClearance": 22.700389779920084,
+    "requiredClearance": 21.8,
+    "collisions": 0,
+    "segments": 7
+  },
+  "verification": {
+    "preview": "36 display states, real N4 route/map parity, directional CTA, shared map transform and previous two preview hashes",
+    "geometry": "Actual N4 checkpoint projection, straight original, retained CPA, unchanged N2/N5 extent, stronger shared-segment contrast",
+    "buttons": "Actual N4 checkpoint plus SAT consistency, left/right direction, stale and execution gates, stable periodic update"
+  },
+  "unchanged": [
+    "actual mission route coordinates",
+    "flight dynamics and altitude",
+    "event timing",
+    "decision timing",
+    "automatic execution rules",
+    "participant records"
+  ]
+}
